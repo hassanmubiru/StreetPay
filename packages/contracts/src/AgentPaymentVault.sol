@@ -116,7 +116,7 @@ contract AgentPaymentVault is ReentrancyGuard {
     error ExceedsTransactionLimit(uint256 amount, uint256 maxPayment);
     error ExceedsTotalBudget(uint256 wouldSpend, uint256 budget);
     error InsufficientFundedBalance(uint256 required, uint256 available);
-    error DuplicatePaymentReference(bytes32 reference);
+    error DuplicatePaymentReference(bytes32 ref);
     error WithdrawalNotPermitted(string reason);
 
     // ── External: Policy Lifecycle ────────────────────────────────────────────
@@ -280,7 +280,6 @@ contract AgentPaymentVault is ReentrancyGuard {
         if (usedReferences[policyId][paymentReference]) {
             revert DuplicatePaymentReference(paymentReference);
         }
-
         // ── Effects: update state before transfer (CEI) ───────────────────────
         policy.totalSpent = newTotalSpent;
         policy.fundedBalance -= amount;
@@ -348,8 +347,8 @@ contract AgentPaymentVault is ReentrancyGuard {
     }
 
     /// @notice Check whether a payment reference has already been used.
-    function isReferenceUsed(uint256 policyId, bytes32 reference) external view returns (bool) {
-        return usedReferences[policyId][reference];
+    function isReferenceUsed(uint256 policyId, bytes32 ref) external view returns (bool) {
+        return usedReferences[policyId][ref];
     }
 
     /// @notice Get all policy IDs owned by a given address.

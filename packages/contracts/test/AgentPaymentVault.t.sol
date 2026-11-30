@@ -123,9 +123,12 @@ contract AgentPaymentVaultTest is Test {
 
     function test_CreatePolicy_zeroAgent_reverts() public {
         vm.expectRevert(abi.encodeWithSelector(AgentPaymentVault.InvalidParameter.selector, "Agent cannot be zero address"));
-        vault.createPolicy(agent, address(token), 0, 0, 0); // will hit zero agent
-        vm.expectRevert();
-        vault.createPolicy(address(0), address(token), 1, 10, block.timestamp + 1 hours);
+        vault.createPolicy(address(0), address(token), 1e6, 10e6, block.timestamp + 1 hours);
+    }
+
+    function test_CreatePolicy_zeroToken_reverts() public {
+        vm.expectRevert(abi.encodeWithSelector(AgentPaymentVault.InvalidParameter.selector, "Token cannot be zero address"));
+        vault.createPolicy(agent, address(0), 1e6, 10e6, block.timestamp + 1 hours);
     }
 
     function test_CreatePolicy_budgetLessThanMax_reverts() public {
