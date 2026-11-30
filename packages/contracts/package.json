@@ -1,0 +1,11 @@
+{
+  "name": "@streetpay/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "forge test -vv",
+    "build": "forge build",
+    "deploy": "forge script script/Deploy.s.sol --rpc-url $AEVUM_RPC_URL --broadcast --verify",
+    "deploy:local": "forge script script/Deploy.s.sol --rpc-url http://localhost:8545 --broadcast"
+  }
+}
