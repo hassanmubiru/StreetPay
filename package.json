@@ -1,0 +1,19 @@
+{
+  "name": "streetpay-agent",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "dev:api": "pnpm --filter @streetpay/api dev",
+    "dev:web": "pnpm --filter @streetpay/web dev",
+    "dev:agent": "pnpm --filter @streetpay/agent dev",
+    "migrate": "pnpm --filter @streetpay/api migrate",
+    "contracts:test": "pnpm --filter @streetpay/contracts test",
+    "contracts:deploy": "pnpm --filter @streetpay/contracts deploy"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  }
+}
