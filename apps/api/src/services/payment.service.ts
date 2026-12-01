@@ -153,7 +153,7 @@ export class PaymentService {
     }
 
     // Check on-chain supplier authorization if vault available
-    if (policy.contractPolicyId) {
+    if (policy.contractPolicyId != null) {
       const vault = this.blockchain.vault;
       if (vault) {
         const isAuthorized = await vault.isSupplierAuthorized(
@@ -175,7 +175,7 @@ export class PaymentService {
 
     // ── Execute the payment on-chain ─────────────────────────────────────────
     const agentVault = this.blockchain.agentVault;
-    if (!agentVault || !policy.contractPolicyId) {
+    if (!agentVault || policy.contractPolicyId == null) {
       throw new InternalException('Agent vault not configured — cannot execute payment');
     }
 
