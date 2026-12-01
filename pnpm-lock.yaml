@@ -12,6 +12,19 @@ importers:
         specifier: ^5.4.5
         version: 5.9.3
 
+  apps/agent:
+    dependencies:
+      '@streetpay/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+    devDependencies:
+      '@types/node':
+        specifier: ^20
+        version: 20.19.43
+      typescript:
+        specifier: ^5.4.5
+        version: 5.9.3
+
   apps/api:
     dependencies:
       '@streetpay/blockchain':
