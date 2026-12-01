@@ -17,5 +17,9 @@
       "@streetui/runtime": ["/home/error51/streetui/packages/runtime/src/index.ts"]
     }
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*"],
+  "exclude": [
+    "node_modules",
+    "/home/error51/streetui"
+  ]
 }
