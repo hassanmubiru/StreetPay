@@ -1,0 +1,16 @@
+{
+  "network": "Aevum Testnet",
+  "chainId": 44005,
+  "contract": "AgentPaymentVault",
+  "address": "0x5517788A106Eb1a6d573E56e8c5081bF16854cbd",
+  "deployer": "0xD4afc939b1c156B1502aB49DD1759036cb9a4256",
+  "deployTxHash": "0xe9a722571f568eafdaada49a17260ede6a84d4204d7caaba43917f86580dcedb",
+  "deployedAtBlock": 4603713,
+  "deployedAt": "2026-12-01T14:00:00Z",
+  "explorer": "https://explorer-test.qday.info/address/0x5517788A106Eb1a6d573E56e8c5081bF16854cbd",
+  "token": {
+    "symbol": "tUSD8",
+    "address": "0x456569838f1d43009A91ebA4263147Afd7233483",
+    "decimals": 6
+  }
+}
