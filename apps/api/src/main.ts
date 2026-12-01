@@ -145,18 +145,18 @@ async function bootstrap(): Promise<void> {
   // ── Health + Metrics ──────────────────────────────────────────────────────
   const healthRegistry = new HealthCheckRegistry();
   if (pool) {
-    healthRegistry.register({
-      name: 'postgres',
-      type: 'readiness',
-      check: async () => {
+    healthRegistry.addCheck(
+      'postgres',
+      async () => {
         try {
           await pool!.query('SELECT 1');
-          return { healthy: true };
+          return { status: 'up' as const };
         } catch (err) {
-          return { healthy: false, message: String(err) };
+          return { status: 'down' as const, details: { reason: String(err) } };
         }
       },
-    });
+      { type: 'readiness' },
+    );
   }
   registerHealthRoutes(app, healthRegistry);
 
