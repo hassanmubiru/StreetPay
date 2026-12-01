@@ -45,7 +45,6 @@ import { createAevumProvider } from '@streetpay/blockchain';
 import { Tusd8Token } from '@streetpay/blockchain';
 import { PaymentVaultClient } from '@streetpay/blockchain';
 import { TransactionMonitor } from '@streetpay/blockchain';
-import { loadAgentWallet } from '@streetpay/blockchain';
 
 // Controllers
 import { HealthController } from './controllers/health.controller.js';
