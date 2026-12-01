@@ -3,7 +3,6 @@ import type { Policy } from '@streetpay/shared';
 import { PolicyStatus, CreatePolicySchema, FundPolicySchema } from '@streetpay/shared';
 import type { CreatePolicyInput, FundPolicyInput } from '@streetpay/shared';
 import { PolicyRepository } from '../repositories/policy.repository.js';
-import { SupplierRepository } from '../repositories/supplier.repository.js';
 import { BlockchainService } from './blockchain.service.js';
 import { AuditService } from './audit.service.js';
 
