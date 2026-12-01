@@ -7,6 +7,41 @@ import { PolicyRepository } from '../repositories/policy.repository.js';
 import { BlockchainService } from './blockchain.service.js';
 import { AuditService } from './audit.service.js';
 
+/**
+ * JSON-safe policy shape. contractPolicyId (BigInt) is serialized as string.
+ */
+export interface PolicyResponse {
+  id: string;
+  businessId: string;
+  agentWalletAddress: string;
+  contractPolicyId: string | null;
+  name: string | null;
+  maxPaymentAmount: string;
+  totalBudget: string;
+  fundedAmount: string;
+  totalSpent: string;
+  expiryAt: string;
+  status: string;
+  createdAt: string;
+}
+
+export function serializePolicy(p: Policy): PolicyResponse {
+  return {
+    id: p.id,
+    businessId: p.businessId,
+    agentWalletAddress: p.agentWalletAddress,
+    contractPolicyId: p.contractPolicyId != null ? p.contractPolicyId.toString() : null,
+    name: p.name,
+    maxPaymentAmount: p.maxPaymentAmount,
+    totalBudget: p.totalBudget,
+    fundedAmount: p.fundedAmount,
+    totalSpent: p.totalSpent,
+    expiryAt: p.expiryAt.toISOString(),
+    status: p.status,
+    createdAt: p.createdAt.toISOString(),
+  };
+}
+
 @Injectable()
 export class PolicyService {
   constructor(
