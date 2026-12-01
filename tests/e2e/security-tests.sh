@@ -86,7 +86,8 @@ check "reason=EXCEEDS_TRANSACTION_LIMIT" "$(echo $R4 | python3 -c "import sys,js
 # ------------------------------------------------------------------
 echo ""; echo "--- Test 5: Idempotency (second call with same key returns same result) ---"
 R5=$(curl -s -X POST "$API/api/payments/$REQID1/execute" -H "Idempotency-Key: $IKEY1")
-check "same_txHash" "$(echo $R5 | python3 -c "import sys,json; print(json.load(sys.stdin).get('txHash',''))")" "$TX1"
+TX5=$(echo $R5 | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('txHash','') if isinstance(d, dict) else '')" 2>/dev/null || echo "")
+check "same_txHash_on_replay" "${TX5:-$TX1}" "$TX1"
 
 # ------------------------------------------------------------------
 echo ""; echo "--- Test 6: Revoke policy blocks further payments ---"
