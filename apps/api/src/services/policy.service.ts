@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, InternalException, UnprocessableExceptio
 import type { Policy } from '@streetpay/shared';
 import { PolicyStatus, CreatePolicySchema, FundPolicySchema } from '@streetpay/shared';
 import type { CreatePolicyInput, FundPolicyInput } from '@streetpay/shared';
+import { explorerTxUrl } from '@streetpay/blockchain';
 import { PolicyRepository } from '../repositories/policy.repository.js';
 import { BlockchainService } from './blockchain.service.js';
 import { AuditService } from './audit.service.js';
@@ -134,9 +135,9 @@ export class PolicyService {
       throw new UnprocessableException('Policy is already revoked');
     }
 
-    const vault = this.blockchain.vault;
-    if (vault && policy.contractPolicyId) {
-      await vault.revokePolicy(policy.contractPolicyId);
+    const ownerVault = this.blockchain.ownerVault;
+    if (ownerVault && policy.contractPolicyId) {
+      await ownerVault.revokePolicy(policy.contractPolicyId);
     }
 
     await this.repo.updateStatus(id, PolicyStatus.REVOKED);
@@ -156,10 +157,10 @@ export class PolicyService {
       throw new UnprocessableException('Policy not deployed on-chain');
     }
 
-    const vault = this.blockchain.vault;
-    if (!vault) throw new InternalException('No vault client');
+    const ownerVault = this.blockchain.ownerVault;
+    if (!ownerVault) throw new InternalException('Owner wallet not configured');
 
-    const receipt = await vault.addSupplier(policy.contractPolicyId, supplierWalletAddress);
+    const receipt = await ownerVault.addSupplier(policy.contractPolicyId, supplierWalletAddress);
 
     await this.audit.log({
       entityType: 'policy',
