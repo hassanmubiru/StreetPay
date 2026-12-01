@@ -40,26 +40,22 @@ export class BlockchainService {
 
   /** Owner-signer vault client — policy lifecycle operations. */
   get ownerVault(): PaymentVaultClient | null {
-    const key = process.env['OWNER_PRIVATE_KEY'];
+    const wallet = getCachedOwnerWallet();
     const addr = process.env['VAULT_CONTRACT_ADDRESS'];
-    if (!key || !addr) return null;
-    const wallet = loadAgentWallet(key, getCachedProvider());
+    if (!wallet || !addr) return null;
     return new PaymentVaultClient(addr, wallet);
   }
 
   /** Owner signer for tUSD8 approvals (funding). */
   get ownerSigner(): ethers.Wallet | null {
-    const key = process.env['OWNER_PRIVATE_KEY'];
-    if (!key) return null;
-    return loadAgentWallet(key, getCachedProvider());
+    return getCachedOwnerWallet();
   }
 
   /** Agent-signer vault client — payment execution only. */
   get agentVault(): PaymentVaultClient | null {
-    const key = process.env['AGENT_PRIVATE_KEY'];
+    const wallet = getCachedAgentWallet();
     const addr = process.env['VAULT_CONTRACT_ADDRESS'];
-    if (!key || !addr) return null;
-    const wallet = loadAgentWallet(key, getCachedProvider());
+    if (!wallet || !addr) return null;
     return new PaymentVaultClient(addr, wallet);
   }
 
