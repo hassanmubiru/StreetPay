@@ -12,6 +12,34 @@ importers:
         specifier: ^5.4.5
         version: 5.9.3
 
+  apps/api:
+    dependencies:
+      '@streetpay/blockchain':
+        specifier: workspace:*
+        version: link:../../packages/blockchain
+      '@streetpay/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      ethers:
+        specifier: ^6.13.4
+        version: 6.17.0
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      streetjs:
+        specifier: ^1.2.15
+        version: 1.2.15(typescript@5.9.3)
+    devDependencies:
+      '@streetjs/cli':
+        specifier: file:/home/error51/Downloads/street-framework/streetJS/packages/cli
+        version: file:../../Downloads/street-framework/streetJS/packages/cli(typescript@5.9.3)
+      '@types/node':
+        specifier: ^20
+        version: 20.19.43
+      typescript:
+        specifier: ^5.4.5
+        version: 5.9.3
+
   packages/blockchain:
     dependencies:
       '@streetpay/shared':
@@ -55,6 +83,138 @@ packages:
     resolution: {integrity: sha512-MVC8EAQp7MvEcm30KWENFjgR+Mkmf+D189XJTkFIlwohU5hcBbn1ZkKq7KVTi2Hme3PMGF390DaL52beVrIihQ==}
     engines: {node: '>= 16'}
 
+  '@streetjs/cli@file:../../Downloads/street-framework/streetJS/packages/cli':
+    resolution: {directory: ../../Downloads/street-framework/streetJS/packages/cli, type: directory}
+    engines: {node: '>=22.0.0'}
+    hasBin: true
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/cluster@1.0.0':
+    resolution: {integrity: sha512-Vp4OVc3ytzTOyDZvgfKN37n02yIfl0cgPNJOIiv9ZvgwbFnbx24fuigDvNSI8kEp7DKA3HkWSYgaumS3AWP0MA==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/container@1.0.1':
+    resolution: {integrity: sha512-rgcgZjFjvLeaUV/puq1mH4+79IsINVifvbPrQb8lL4xZ6vherVgFtxHyyHPCt4NBJah7w6myo3XksFakn91YoQ==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/context@1.1.0':
+    resolution: {integrity: sha512-ddLi2+lK1lcMOUZ8WFHFTF697Rj8A51wuJV6XUXqWfBXvah3+iJ/c5DclLHizuyzMrL7uMtgFZsYkzkx/9JPiA==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/diagnostics@1.0.0':
+    resolution: {integrity: sha512-E0PWhibQDaHxMiZ3IdHF9Jn0Rd1GTAUIIHHc5V1l9iJk4KH7A+zbDCS1AvtLBbqQ8VTKnBGu4vAw1jQuBB98vw==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/edge@1.0.1':
+    resolution: {integrity: sha512-YxRPu97o3QuJ2dezrXTNM1wFMKQd9ys1lCiFoFzAysTGw5OE4OeSsUWvKPETYxrii1Kjd9ltUlw1sJQrz9H3aA==}
+    peerDependencies:
+      streetjs: ^1.0.9
+
+  '@streetjs/exceptions@1.0.2':
+    resolution: {integrity: sha512-uQXkiEXQ0hCQMBW/KaQ/AhYWdE05zeNvMcjAJuhaaCKUpteZLmhBastaa4ojCzDkBfefO6fz9PdfGiezhrzmcA==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/migrations@1.0.0':
+    resolution: {integrity: sha512-hIhWR5WWWcwx+0XcQNyefj5cfWRSNpEgngrdqSYOKdG6sFK2KvfwVtixj2xA/cZTqZyL3J/NSMAGGeKDnfphHw==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/multipart@1.0.0':
+    resolution: {integrity: sha512-nY+dKXg9Rve/inm5VAfqGx1kzL2ZAqbobs8JTbiWzHJ6MyJPhMrAIuhzCL3uPk6FJZule4hN+lLkmDX1mhWcTQ==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/pool@1.0.0':
+    resolution: {integrity: sha512-8H2RoRhGAmaFMg3txsA0K5pYyCUf4IRZaUqwL0Y8AJJIDwJZ+ikv8iLAVc5ZnPla5AB5qxCuPca8nHeYbAE9Vw==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/postgres@1.0.0':
+    resolution: {integrity: sha512-Cu+GqVhk3Ag76wJDyB7jDpjBh/taR3eg0pAE3bXtVej4i1QXFufk8TaT4hA8Yo7HwA9lu+S49Zf8vb4Eerx5gw==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/ratelimit@1.0.0':
+    resolution: {integrity: sha512-+cSYtG9xcGO5ZFadQ41W7KWigVlEM8EEegfjmizsTE+Yv5lBKJUz9atfcPajqtCzSxqUvuNKVAttmsbiVPlsdQ==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/repository@1.0.0':
+    resolution: {integrity: sha512-aWHOdYnuzDMMTQ+B3ZB4OsPWbk3+9/4Dd86669WGWC5o4vZJALUzPPXCvvu50Z+JjX+kAeI5J1byXoCxpipI7Q==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/router@1.0.0':
+    resolution: {integrity: sha512-1ee9MsRDRBZnEr13KTZfMyWSEn/HIctr/8jFTQ+hqm85g3O1w9OrtcKHYysmyhl7uMYshJHQ65GZG06MoDAvyQ==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/schema-inspector@1.0.0':
+    resolution: {integrity: sha512-LRpb/ElS4SBuWhOzaoiUKWQ2+XMW5inTTGfy9wzoV42QJFKtfCMaNh+cb49Nm21fhFsHfrtkdvs9dxGrTYgWPw==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/security@1.1.0':
+    resolution: {integrity: sha512-t3MirxeSGA3XAJvvf0Fo0852lBd/27YYfcT50tNUb+MEDrXkt208IbNyDBg/RKrylR7vQwgv7UqH3vNyblZILg==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/session@1.0.0':
+    resolution: {integrity: sha512-NY02nVIaaQh1+yhOHYqqfbbQyINz03vFzjbVwLc0UlyNLK6ngaz/8FgqpxFz611HXE8HD5kPPdiGjaXhZ32Fvw==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/store@1.0.0':
+    resolution: {integrity: sha512-q5z8rr7tx6g6YVgfztmhfDoB+IqQiYWY6doNS9ICVXkBkzev4jmnrRbwKzSzqSeb7mlC6GH+j7QReYcOmyIM4g==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/telemetry@1.0.0':
+    resolution: {integrity: sha512-NUk8lDClsrh+VNteEmpc9KMuLXTy3t8s1T/sauSC0Aj4bbnYCqn9uzlhsxq5hkDSniTOESXXnToM/2fEwsJG5g==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/webhook-dispatcher@1.0.0':
+    resolution: {integrity: sha512-TdvfkhxLnnH2R/CQY21OsU/qwFdMltYzihKdBtMjgqiAdry5IzN6XKJJyaQ1aEwfsxOJPSGZIWQl4taYgvqFUA==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/websocket@1.0.0':
+    resolution: {integrity: sha512-GuL7WcA0V33H75eTs4ST+AuZXG3XyB+6FIRnwn3Y9cg7Hy/eLF7ckNm0QwnTraY8XSetXwKZ2AvLKdMDdSKtQA==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
+  '@streetjs/xss@1.0.0':
+    resolution: {integrity: sha512-eAT4U+jj8vKLMVKn9ttnaFws+W8L2ih14W2Wq9h4L+8LsZHjDNTUKf5DaRAtb78uPHqpd3DbA1GYMW7XNieEPA==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
+
   '@types/node@20.19.43':
     resolution: {integrity: sha512-6oYBAi5ikg4Pl+kGsoYtawUMBT2zZMCvPNF7pVLnHZfd1zf38DRiWn/gT01RYCdUqkv7Fhr+C9ot4/tb+2sVvA==}
 
@@ -67,6 +227,15 @@ packages:
   ethers@6.17.0:
     resolution: {integrity: sha512-BpyrpIPJ3ydEVow8zGaz1DuPS7YU8DcWxuBnY9a0UA/lvAPwrMr+EPXsfrul628SRaekPNeIM4UFh/91GWZang==}
     engines: {node: '>=14.0.0'}
+
+  reflect-metadata@0.2.2:
+    resolution: {integrity: sha512-urBwgfrvVP/eAyXx4hluJivBKzuEbSQs9rKWCrCkbSxNv8mxPcUZKeuoF3Uy4mJl3Lwprp6yy5/39VWigZ4K6Q==}
+
+  streetjs@1.2.15:
+    resolution: {integrity: sha512-D1s+Jq77hQLOo4gR/SPtakvf4F1EEWAVsza7oMgSucNIuUsoOL/e7187dKHadyRgJ1bjpGrOecJXW+wVm8JTbg==}
+    engines: {node: '>=22.0.0', npm: '>=10.0.0'}
+    peerDependencies:
+      typescript: '>=5.0.0'
 
   tslib@2.7.0:
     resolution: {integrity: sha512-gLXCKdN1/j47AiHiOkJN69hJmcbGTHI0ImLmbYLHykhgeN0jVGola9yVjFgzCUklsZQMW55o+dW7IXv3RCXDzA==}
@@ -94,8 +263,23 @@ packages:
       utf-8-validate:
         optional: true
 
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   zod@3.25.76:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
+
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
 
@@ -106,6 +290,123 @@ snapshots:
       '@noble/hashes': 1.3.2
 
   '@noble/hashes@1.3.2': {}
+
+  '@streetjs/cli@file:../../Downloads/street-framework/streetJS/packages/cli(typescript@5.9.3)':
+    dependencies:
+      streetjs: 1.2.15(typescript@5.9.3)
+      typescript: 5.9.3
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
+  '@streetjs/cluster@1.0.0(typescript@5.9.3)':
+    dependencies:
+      typescript: 5.9.3
+
+  '@streetjs/container@1.0.1(typescript@5.9.3)':
+    dependencies:
+      reflect-metadata: 0.2.2
+      typescript: 5.9.3
+
+  '@streetjs/context@1.1.0(typescript@5.9.3)':
+    dependencies:
+      '@streetjs/multipart': 1.0.0(typescript@5.9.3)
+      typescript: 5.9.3
+
+  '@streetjs/diagnostics@1.0.0(typescript@5.9.3)':
+    dependencies:
+      typescript: 5.9.3
+
+  '@streetjs/edge@1.0.1(streetjs@1.2.15(typescript@5.9.3))':
+    dependencies:
+      streetjs: 1.2.15(typescript@5.9.3)
+
+  '@streetjs/exceptions@1.0.2(typescript@5.9.3)':
+    dependencies:
+      typescript: 5.9.3
+
+  '@streetjs/migrations@1.0.0(typescript@5.9.3)':
+    dependencies:
+      '@streetjs/container': 1.0.1(typescript@5.9.3)
+      '@streetjs/pool': 1.0.0(typescript@5.9.3)
+      '@streetjs/schema-inspector': 1.0.0(typescript@5.9.3)
+      reflect-metadata: 0.2.2
+      typescript: 5.9.3
+
+  '@streetjs/multipart@1.0.0(typescript@5.9.3)':
+    dependencies:
+      typescript: 5.9.3
+
+  '@streetjs/pool@1.0.0(typescript@5.9.3)':
+    dependencies:
+      '@streetjs/container': 1.0.1(typescript@5.9.3)
+      '@streetjs/exceptions': 1.0.2(typescript@5.9.3)
+      '@streetjs/postgres': 1.0.0(typescript@5.9.3)
+      typescript: 5.9.3
+
+  '@streetjs/postgres@1.0.0(typescript@5.9.3)':
+    dependencies:
+      typescript: 5.9.3
+
+  '@streetjs/ratelimit@1.0.0(typescript@5.9.3)':
+    dependencies:
+      '@streetjs/context': 1.1.0(typescript@5.9.3)
+      '@streetjs/exceptions': 1.0.2(typescript@5.9.3)
+      '@streetjs/store': 1.0.0(typescript@5.9.3)
+      reflect-metadata: 0.2.2
+      typescript: 5.9.3
+
+  '@streetjs/repository@1.0.0(typescript@5.9.3)':
+    dependencies:
+      '@streetjs/pool': 1.0.0(typescript@5.9.3)
+      '@streetjs/postgres': 1.0.0(typescript@5.9.3)
+      typescript: 5.9.3
+
+  '@streetjs/router@1.0.0(typescript@5.9.3)':
+    dependencies:
+      '@streetjs/context': 1.1.0(typescript@5.9.3)
+      '@streetjs/diagnostics': 1.0.0(typescript@5.9.3)
+      '@streetjs/exceptions': 1.0.2(typescript@5.9.3)
+      '@streetjs/ratelimit': 1.0.0(typescript@5.9.3)
+      reflect-metadata: 0.2.2
+      typescript: 5.9.3
+
+  '@streetjs/schema-inspector@1.0.0(typescript@5.9.3)':
+    dependencies:
+      '@streetjs/postgres': 1.0.0(typescript@5.9.3)
+      typescript: 5.9.3
+
+  '@streetjs/security@1.1.0(typescript@5.9.3)':
+    dependencies:
+      typescript: 5.9.3
+
+  '@streetjs/session@1.0.0(typescript@5.9.3)':
+    dependencies:
+      typescript: 5.9.3
+
+  '@streetjs/store@1.0.0(typescript@5.9.3)':
+    dependencies:
+      typescript: 5.9.3
+
+  '@streetjs/telemetry@1.0.0(typescript@5.9.3)':
+    dependencies:
+      typescript: 5.9.3
+
+  '@streetjs/webhook-dispatcher@1.0.0(typescript@5.9.3)':
+    dependencies:
+      typescript: 5.9.3
+
+  '@streetjs/websocket@1.0.0(typescript@5.9.3)':
+    dependencies:
+      typescript: 5.9.3
+      ws: 8.23.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
+  '@streetjs/xss@1.0.0(typescript@5.9.3)':
+    dependencies:
+      typescript: 5.9.3
 
   '@types/node@20.19.43':
     dependencies:
@@ -130,6 +431,39 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
+  reflect-metadata@0.2.2: {}
+
+  streetjs@1.2.15(typescript@5.9.3):
+    dependencies:
+      '@streetjs/cluster': 1.0.0(typescript@5.9.3)
+      '@streetjs/container': 1.0.1(typescript@5.9.3)
+      '@streetjs/context': 1.1.0(typescript@5.9.3)
+      '@streetjs/diagnostics': 1.0.0(typescript@5.9.3)
+      '@streetjs/edge': 1.0.1(streetjs@1.2.15(typescript@5.9.3))
+      '@streetjs/exceptions': 1.0.2(typescript@5.9.3)
+      '@streetjs/migrations': 1.0.0(typescript@5.9.3)
+      '@streetjs/multipart': 1.0.0(typescript@5.9.3)
+      '@streetjs/pool': 1.0.0(typescript@5.9.3)
+      '@streetjs/postgres': 1.0.0(typescript@5.9.3)
+      '@streetjs/ratelimit': 1.0.0(typescript@5.9.3)
+      '@streetjs/repository': 1.0.0(typescript@5.9.3)
+      '@streetjs/router': 1.0.0(typescript@5.9.3)
+      '@streetjs/schema-inspector': 1.0.0(typescript@5.9.3)
+      '@streetjs/security': 1.1.0(typescript@5.9.3)
+      '@streetjs/session': 1.0.0(typescript@5.9.3)
+      '@streetjs/store': 1.0.0(typescript@5.9.3)
+      '@streetjs/telemetry': 1.0.0(typescript@5.9.3)
+      '@streetjs/webhook-dispatcher': 1.0.0(typescript@5.9.3)
+      '@streetjs/websocket': 1.0.0(typescript@5.9.3)
+      '@streetjs/xss': 1.0.0(typescript@5.9.3)
+      reflect-metadata: 0.2.2
+      typescript: 5.9.3
+      ws: 8.23.1
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
   tslib@2.7.0: {}
 
   typescript@5.9.3: {}
@@ -140,4 +474,8 @@ snapshots:
 
   ws@8.21.0: {}
 
+  ws@8.23.1: {}
+
   zod@3.25.76: {}
+
+  zod@4.6.7: {}
