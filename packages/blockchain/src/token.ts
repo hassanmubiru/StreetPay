@@ -52,7 +52,7 @@ export class Tusd8Token {
     spender: string,
     amount: bigint,
   ): Promise<ethers.TransactionReceipt> {
-    const contract = new ethers.Contract(TUSD8_ADDRESS, ERC20_ABI, signer);
+    const contract = new ethers.Contract(this.address, ERC20_ABI, signer);
     const tx = await contract.approve(spender, amount);
     return await tx.wait(1);
   }
