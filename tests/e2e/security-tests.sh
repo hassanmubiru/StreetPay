@@ -28,7 +28,7 @@ echo ""
 echo "--- Test 1: Valid authorized payment (5 tUSD8 → authorized supplier) ---"
 REQID=$(curl -s -X POST "$API/api/payments/requests" \
   -H "Content-Type: application/json" \
-  -d "{\"businessId\":\"$BID\",\"policyId\":\"$PID\",\"supplierId\":\"$SID\",\"amount\":\"5\",\"reference\":\"SEC-001\"}" \
+  -d "{\"businessId\":\"$BID\",\"policyId\":\"$PID\",\"supplierId\":\"$SID\",\"amount\":\"5\",\"reference\":\"SEC-A01\"}" \
   | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
 IKEY=$(python3 -c "import uuid; print(str(uuid.uuid4()))")
 RESULT=$(curl -s -X POST "$API/api/payments/$REQID/execute" -H "Idempotency-Key: $IKEY")
@@ -41,7 +41,7 @@ echo ""
 echo "--- Test 2: Duplicate reference (same invoice paid twice) ---"
 REQID2=$(curl -s -X POST "$API/api/payments/requests" \
   -H "Content-Type: application/json" \
-  -d "{\"businessId\":\"$BID\",\"policyId\":\"$PID\",\"supplierId\":\"$SID\",\"amount\":\"5\",\"reference\":\"SEC-001\"}" \
+  -d "{\"businessId\":\"$BID\",\"policyId\":\"$PID\",\"supplierId\":\"$SID\",\"amount\":\"5\",\"reference\":\"SEC-A01\"}" \
   | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('error',{}).get('message','NO_ERROR') if 'error' in d else 'no_conflict')")
 check "conflict_on_duplicate_ref" "$REQID2" "already exists"
 
