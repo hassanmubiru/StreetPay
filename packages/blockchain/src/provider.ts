@@ -1,7 +1,9 @@
 import { ethers } from 'ethers';
 import { AEVUM_RPC_URL, AEVUM_CHAIN_ID } from '@streetpay/shared';
 import { request as httpsRequest } from 'node:https';
+import { request as httpRequest } from 'node:http';
 import { Agent as HttpsAgent } from 'node:https';
+import { Agent as HttpAgent } from 'node:http';
 
 /**
  * Create a JSON-RPC provider for Aevum Testnet.
@@ -38,25 +40,27 @@ class IPv4JsonRpcProvider extends ethers.JsonRpcProvider {
 }
 
 /**
- * Send a POST request via node:https with IPv4 forced.
+ * Send a POST request via node:http(s) with IPv4 forced (for remote https).
  */
 function sendIPv4Post(url: string, body: string): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     const parsed = new URL(url);
+    const isHttps = parsed.protocol === 'https:';
+    const request = isHttps ? httpsRequest : httpRequest;
     const options = {
       hostname: parsed.hostname,
-      port: parseInt(parsed.port || '443', 10),
+      port: parseInt(parsed.port || (isHttps ? '443' : '80'), 10),
       path: parsed.pathname + parsed.search,
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(body),
       },
-      agent: new HttpsAgent({ family: 4 }),
+      agent: isHttps ? new HttpsAgent({ family: 4 }) : new HttpAgent(),
       timeout: 30_000,
     };
 
-    const req = httpsRequest(options, (res) => {
+    const req = request(options, (res) => {
       const chunks: Buffer[] = [];
       res.on('data', (chunk: Buffer) => chunks.push(chunk));
       res.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
