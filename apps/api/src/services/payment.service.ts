@@ -67,7 +67,15 @@ export class PaymentService {
       createdAt: new Date(),
     };
 
-    await this.repo.createRequest(request);
+    try {
+      await this.repo.createRequest(request);
+    } catch (err) {
+      const msg = String(err);
+      if (msg.includes('duplicate key') || msg.includes('unique constraint')) {
+        throw new ConflictException(`Payment reference "${request.reference}" already exists for this policy`);
+      }
+      throw err;
+    }
 
     await this.audit.log({
       entityType: 'payment_request',
