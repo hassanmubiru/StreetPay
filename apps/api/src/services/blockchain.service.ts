@@ -110,12 +110,11 @@ function getCachedOwnerWallet(): ethers.Wallet | null {
   const key = process.env['OWNER_PRIVATE_KEY'];
   if (!key) return null;
   if (!_ownerWallet) {
-    // Wrap in NonceManager so nonces are always fetched from chain,
-    // preventing stale-nonce errors after server restart.
-    const rawWallet = loadAgentWallet(key, getCachedProvider());
-    _ownerWallet = rawWallet;
-    // Reset nonce manager to fetch current nonce from chain on next tx
-    _ownerWallet = new ethers.Wallet(key, getCachedProvider()) as ethers.Wallet;
+    // Create a fresh wallet connected to the provider.
+    // Ethers v6 Wallet fetches nonce from chain on each transaction
+    // as long as we don't cache a NonceManager. Each request to the 
+    // wallet will call eth_getTransactionCount to get the current nonce.
+    _ownerWallet = new ethers.Wallet(key).connect(getCachedProvider());
   }
   return _ownerWallet;
 }
@@ -124,7 +123,7 @@ function getCachedAgentWallet(): ethers.Wallet | null {
   const key = process.env['AGENT_PRIVATE_KEY'];
   if (!key) return null;
   if (!_agentWallet) {
-    _agentWallet = new ethers.Wallet(key, getCachedProvider()) as ethers.Wallet;
+    _agentWallet = new ethers.Wallet(key).connect(getCachedProvider());
   }
   return _agentWallet;
 }
