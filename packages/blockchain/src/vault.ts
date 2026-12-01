@@ -30,7 +30,7 @@ export class PaymentVaultClient {
     this.address = contractAddress;
     this.contract = new ethers.Contract(
       contractAddress,
-      AGENT_PAYMENT_VAULT_ABI as string[],
+      AGENT_PAYMENT_VAULT_ABI as unknown as string[],
       signerOrProvider,
     );
   }
@@ -52,7 +52,7 @@ export class PaymentVaultClient {
     if (!receipt) throw new Error('No receipt for createPolicy transaction');
 
     // Parse policy ID from PolicyCreated event
-    const iface = new ethers.Interface(AGENT_PAYMENT_VAULT_ABI as string[]);
+    const iface = new ethers.Interface(AGENT_PAYMENT_VAULT_ABI as unknown as string[]);
     let policyId = 0n;
     for (const log of receipt.logs) {
       try {

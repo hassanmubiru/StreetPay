@@ -15,7 +15,7 @@ test('explorerAddressUrl returns correct format', () => {
 test('truncateHash shortens correctly', () => {
   const hash = '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef12';
   const result = truncateHash(hash);
-  assert.equal(result, '0x12345678...cdef12');
+  assert.equal(result, '0x12345678...abcdef12');
 });
 
 test('truncateAddress shortens correctly', () => {

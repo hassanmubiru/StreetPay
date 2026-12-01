@@ -58,7 +58,7 @@ export class Tusd8Token {
       this.contract.symbol() as Promise<string>,
       this.contract.decimals() as Promise<number>,
     ]);
-    return { name, symbol, decimals };
+    return { name, symbol, decimals: Number(decimals) };
   }
 
   /** Convert raw bigint units to a human-readable tUSD8 string (6 decimal places). */
