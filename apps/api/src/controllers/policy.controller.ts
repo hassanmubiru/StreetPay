@@ -1,6 +1,6 @@
 import { Controller, Get, Post, ApiOperation, container } from 'streetjs';
 import type { StreetContext } from 'streetjs';
-import { PolicyService } from '../services/policy.service.js';
+import { PolicyService, serializePolicy } from '../services/policy.service.js';
 import { PolicyRepository } from '../repositories/policy.repository.js';
 import { SupplierRepository } from '../repositories/supplier.repository.js';
 import { BlockchainService } from '../services/blockchain.service.js';
@@ -39,7 +39,7 @@ export class PolicyController {
       return;
     }
     const policies = await this.service.findByBusiness(businessId);
-    ctx.json({ policies });
+    ctx.json({ policies: policies.map(serializePolicy) });
   }
 
   @Get('/:id')
@@ -47,7 +47,7 @@ export class PolicyController {
   async findById(ctx: StreetContext): Promise<void> {
     const id = ctx.params['id'] ?? '';
     const policy = await this.service.findById(id);
-    ctx.json(policy);
+    ctx.json(serializePolicy(policy));
   }
 
   @Post('/:id/fund')
