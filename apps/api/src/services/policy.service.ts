@@ -191,7 +191,7 @@ export class PolicyService {
       action: 'revoked',
     });
 
-    return this.findById(id);
+    return serializePolicy(await this.findById(id));
   }
 
   async addSupplierToPolicy(policyId: string, supplierWalletAddress: string): Promise<{ txHash: string }> {
