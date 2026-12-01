@@ -1,18 +1,32 @@
 import type { StreetContext } from 'streetjs';
-import { BadRequestException } from 'streetjs';
-import { ZodError } from 'zod';
+
+interface ZodIssue {
+  path: Array<string | number>;
+  message: string;
+}
+
+interface ZodLikeError {
+  errors: ZodIssue[];
+}
+
+function isZodError(err: unknown): err is ZodLikeError {
+  return (
+    typeof err === 'object' && err !== null &&
+    'errors' in err && Array.isArray((err as ZodLikeError).errors)
+  );
+}
 
 /**
  * Handle Zod validation errors uniformly.
  * Rethrows non-Zod errors so StreetJS global error handler catches them.
  */
 export function handleZodError(ctx: StreetContext, err: unknown): void {
-  if (err instanceof ZodError) {
+  if (isZodError(err)) {
     ctx.json({
       error: {
         code: 'VALIDATION_ERROR',
         message: 'Request validation failed',
-        details: err.errors.map((e) => ({
+        details: (err as ZodLikeError).errors.map((e: ZodIssue) => ({
           field: e.path.join('.'),
           message: e.message,
         })),

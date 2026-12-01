@@ -6,7 +6,7 @@ import { PolicyRepository } from '../repositories/policy.repository.js';
 import { SupplierRepository } from '../repositories/supplier.repository.js';
 import { BlockchainService } from '../services/blockchain.service.js';
 import { AuditService } from '../services/audit.service.js';
-import { verifyAevumConnection } from '@streetpay/blockchain';
+import { handleZodError } from '../middleware/error-handler.js';
 
 @Controller('/api/transactions')
 export class TransactionController {

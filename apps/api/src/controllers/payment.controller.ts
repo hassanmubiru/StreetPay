@@ -1,6 +1,6 @@
 import { Controller, Get, Post, ApiOperation, container } from 'streetjs';
 import type { StreetContext } from 'streetjs';
-import { PaymentStatus, BadRequestException } from 'streetjs';
+import { PaymentStatus } from '@streetpay/shared';
 import { PaymentService } from '../services/payment.service.js';
 import { PaymentRepository } from '../repositories/payment.repository.js';
 import { PolicyRepository } from '../repositories/policy.repository.js';
