@@ -172,7 +172,7 @@ export class PolicyService {
     }
 
     const ownerVault = this.blockchain.ownerVault;
-    if (ownerVault && policy.contractPolicyId) {
+    if (ownerVault && policy.contractPolicyId != null) {
       await ownerVault.revokePolicy(policy.contractPolicyId);
     }
 
