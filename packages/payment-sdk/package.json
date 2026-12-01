@@ -1,0 +1,26 @@
+{
+  "name": "@streetpay/payment-sdk",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@streetpay/shared": "workspace:*",
+    "@streetpay/blockchain": "workspace:*",
+    "ethers": "^6.13.4"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5",
+    "@types/node": "^20"
+  }
+}
