@@ -41,10 +41,13 @@ export class PolicyService {
     const ownerVault = this.blockchain.ownerVault;
     if (ownerVault) {
       try {
+        console.time('[policy] parse-amounts');
         const maxPaymentRaw = tusd8.parseAmount(input.maxPaymentAmount);
         const totalBudgetRaw = tusd8.parseAmount(input.totalBudget);
         const expiryTimestamp = Math.floor(expiry.getTime() / 1000);
+        console.timeEnd('[policy] parse-amounts');
 
+        console.time('[policy] createPolicy-onchain');
         const result = await ownerVault.createPolicy({
           agent: input.agentAddress,
           token: tusd8.address,
@@ -52,6 +55,7 @@ export class PolicyService {
           totalBudget: totalBudgetRaw,
           expiryTimestamp,
         });
+        console.timeEnd('[policy] createPolicy-onchain');
 
         // Update DB with contract policy ID
         await this.repo.updateContractPolicyId(policy.id, result.policyId);
