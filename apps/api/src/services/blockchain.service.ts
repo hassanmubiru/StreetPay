@@ -8,7 +8,7 @@ import {
   loadAgentWallet,
   explorerTxUrl,
 } from '@streetpay/blockchain';
-import { PaymentStatus, RejectionReason } from '@streetpay/shared';
+import { PaymentStatus } from '@streetpay/shared';
 import type { OnChainPolicy, VerifyTransactionResponse } from '@streetpay/shared';
 
 /**

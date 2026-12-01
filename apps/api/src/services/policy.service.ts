@@ -11,7 +11,6 @@ import { AuditService } from './audit.service.js';
 export class PolicyService {
   constructor(
     private readonly repo: PolicyRepository,
-    private readonly supplierRepo: SupplierRepository,
     private readonly blockchain: BlockchainService,
     private readonly audit: AuditService,
   ) {}
