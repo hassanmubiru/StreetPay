@@ -90,21 +90,25 @@ export class PolicyService {
       throw new UnprocessableException('Cannot fund a revoked or expired policy');
     }
 
-    const vault = this.blockchain.vault;
+    const ownerVault = this.blockchain.ownerVault;
+    const ownerSigner = this.blockchain.ownerSigner;
     const tusd8 = this.blockchain.tusd8;
-    if (!vault) throw new InternalException('No vault client configured');
+    if (!ownerVault || !ownerSigner) {
+      throw new InternalException('Owner wallet not configured — set OWNER_PRIVATE_KEY');
+    }
 
     const amountRaw = tusd8.parseAmount(input.amount);
 
-    // 1. Approve vault to spend tUSD8 (uses business owner's signer if available, else skip)
-    // Note: The approval is done by the business owner via their wallet (MetaMask in UI).
-    // The API does not hold the owner's private key — the UI handles approve() directly.
-    // Here we just call fundPolicy() which requires prior approval by the caller.
+    // 1. Approve the vault to spend the owner's tUSD8 (if allowance insufficient)
+    const vaultAddress = ownerVault.address;
+    const allowance = await tusd8.allowance(ownerSigner.address, vaultAddress);
+    if (allowance < amountRaw) {
+      await tusd8.approve(ownerSigner, vaultAddress, amountRaw);
+    }
 
-    // 2. Fund the policy
-    const receipt = await vault.fundPolicy(policy.contractPolicyId, amountRaw);
+    // 2. Fund the policy (owner signs; vault pulls approved tUSD8)
+    const receipt = await ownerVault.fundPolicy(policy.contractPolicyId, amountRaw);
     const txHash = receipt.hash;
-    const { explorerTxUrl } = await import('@streetpay/blockchain');
     const explorerUrl = explorerTxUrl(txHash);
 
     // 3. Update DB
