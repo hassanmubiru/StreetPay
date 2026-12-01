@@ -4,12 +4,27 @@
 
 | Network | Contract | Address | Status |
 |---|---|---|---|
-| Aevum Testnet (44005) | AgentPaymentVault | (deploy pending — awaiting testnet tQDAY funds) | — |
+| **Aevum Testnet (44005)** | AgentPaymentVault | **0x5517788A106Eb1a6d573E56e8c5081bF16854cbd** | ✓ **LIVE** |
+| Aevum Testnet (44005) | Deploy tx | 0xe9a722571f568eafdaada49a17260ede6a84d4204d7caaba43917f86580dcedb | ✓ Confirmed (block 4603713) |
 | Local Anvil (44005 mirror) | AgentPaymentVault | 0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512 | ✓ Deployed |
 | Local Anvil (44005 mirror) | MockTUSD8 | 0x5FbDB2315678afecb367f032d93F642f64180aa3 | ✓ Deployed |
 
+**Live contract:** https://explorer-test.qday.info/address/0x5517788A106Eb1a6d573E56e8c5081bF16854cbd
+
 **Live tUSD8 on Aevum Testnet:** `0x456569838f1d43009A91ebA4263147Afd7233483` (6 decimals)
 Verified: `cast call 0x456569838f1d43009A91ebA4263147Afd7233483 "symbol()(string)" --rpc-url https://rpc-test.qday.info` → `"tUSD8"`
+
+### Live on-chain policy (created via the API, real testnet txs)
+
+| Field | Value |
+|---|---|
+| On-chain policy ID | 0 |
+| Owner | 0xD4afc939b1c156B1502aB49DD1759036cb9a4256 |
+| Agent | 0xd9E70f1Bd30a483eF4214422c5502B9deEa967e5 |
+| Token | tUSD8 (real testnet token) |
+| Max payment | 10 tUSD8 |
+| Total budget | 50 tUSD8 |
+| Authorized supplier | 0x05C125EB0ba6e62F53169682ff717f89e4050F4C ✓ (tx 0x8556ae75...) |
 
 ## AgentPaymentVault
 

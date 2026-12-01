@@ -20,7 +20,8 @@ A business owner authorizes an agent → the agent receives a supplier payment r
 | Explorer | https://explorer-test.qday.info |
 | Stablecoin | tUSD8 (6 decimals) |
 | tUSD8 Address | 0x456569838f1d43009A91ebA4263147Afd7233483 |
-| AgentPaymentVault | (testnet deployment pending — see docs/CONTRACTS.md) |
+| **AgentPaymentVault (LIVE)** | **0x5517788A106Eb1a6d573E56e8c5081bF16854cbd** |
+| Deploy tx | [0xe9a722...cedb](https://explorer-test.qday.info/tx/0xe9a722571f568eafdaada49a17260ede6a84d4204d7caaba43917f86580dcedb) (block 4603713) |
 
 ## Quick Start (Local Anvil)
 
