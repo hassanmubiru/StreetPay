@@ -36,8 +36,6 @@ loadEnvFile(resolve(process.cwd(), '.env'));
 
 import { ApiClient } from './api-client.js';
 import { AgentLogger } from './logger.js';
-import { evaluatePaymentRequest } from './evaluator.js';
-import type { PaymentRequest } from '@streetpay/shared';
 import { AgentDecision } from '@streetpay/shared';
 
 // ── Configuration ─────────────────────────────────────────────────────────────

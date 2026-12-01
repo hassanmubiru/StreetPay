@@ -7,7 +7,7 @@
  * The agent never bypasses the contract — it pre-screens requests
  * to avoid wasted gas on obvious rejections.
  */
-import { RejectionReason, PolicyStatus } from '@streetpay/shared';
+import { RejectionReason } from '@streetpay/shared';
 import type { EvaluationResult, OnChainPolicy } from '@streetpay/shared';
 
 export interface EvaluationInput {
