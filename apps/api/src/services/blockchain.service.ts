@@ -14,11 +14,14 @@ import type { OnChainPolicy, VerifyTransactionResponse } from '@streetpay/shared
 /**
  * Central blockchain service — provides typed access to the Aevum chain
  * for all controllers. Resolves singletons from the DI container.
+ *
+ * Two signers:
+ *   - Owner  (OWNER_PRIVATE_KEY):  creates/funds/revokes policies, adds suppliers.
+ *   - Agent  (AGENT_PRIVATE_KEY):  executes payments only.
  */
 @Injectable()
 export class BlockchainService {
   get provider(): ethers.AbstractProvider {
-    // The cached provider instance per-process (IPv4-based)
     return getCachedProvider();
   }
 
@@ -26,6 +29,7 @@ export class BlockchainService {
     return container.resolve(Tusd8Token);
   }
 
+  /** Read-only vault client (contract reads: getPolicy, isSupplierAuthorized...). */
   get vault(): PaymentVaultClient | null {
     try {
       return container.resolve(PaymentVaultClient);
@@ -34,13 +38,23 @@ export class BlockchainService {
     }
   }
 
-  get monitor(): TransactionMonitor {
-    return container.resolve(TransactionMonitor);
+  /** Owner-signer vault client — policy lifecycle operations. */
+  get ownerVault(): PaymentVaultClient | null {
+    const key = process.env['OWNER_PRIVATE_KEY'];
+    const addr = process.env['VAULT_CONTRACT_ADDRESS'];
+    if (!key || !addr) return null;
+    const wallet = loadAgentWallet(key, getCachedProvider());
+    return new PaymentVaultClient(addr, wallet);
   }
 
-  /**
-   * Get an agent-signer-backed vault client (for executing payments).
-   */
+  /** Owner signer for tUSD8 approvals (funding). */
+  get ownerSigner(): ethers.Wallet | null {
+    const key = process.env['OWNER_PRIVATE_KEY'];
+    if (!key) return null;
+    return loadAgentWallet(key, getCachedProvider());
+  }
+
+  /** Agent-signer vault client — payment execution only. */
   get agentVault(): PaymentVaultClient | null {
     const key = process.env['AGENT_PRIVATE_KEY'];
     const addr = process.env['VAULT_CONTRACT_ADDRESS'];
