@@ -3,18 +3,14 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "rootDir": "./src",
+    "outDir": "./dist",
     "strict": false,
     "noImplicitAny": false,
     "skipLibCheck": true,
     "lib": ["ES2022", "DOM"],
-    "outDir": "./dist",
     "paths": {
-      "@streetpay/shared": ["../../packages/shared/src/index.ts"],
-      "@streetui/core": ["/home/error51/streetui/packages/core/src/index.ts"],
-      "@streetui/reactivity": ["/home/error51/streetui/packages/reactivity/src/index.ts"],
-      "@streetui/renderer": ["/home/error51/streetui/packages/renderer/src/index.ts"],
-      "@streetui/renderer-dom": ["/home/error51/streetui/packages/renderer-dom/src/index.ts"],
-      "@streetui/runtime": ["/home/error51/streetui/packages/runtime/src/index.ts"]
+      "@streetpay/shared": ["../../packages/shared/src/index.ts"]
     }
   },
   "include": ["src/**/*"]

@@ -1,447 +1,360 @@
-/**
- * StreetPay Agent — StreetUI Frontend
- *
- * Uses className props throughout since StreetUI v0.1 handles:
- *   className → setAttribute('class', ...)  ✓  works
- *   style object → setAttribute('style:prop', val)  ✗  broken
- *   style string → setAttribute('style', cssStr)    ✓  works (used sparingly)
- *
- * All visual styling is in index.html <style> block.
- */
 import { effect } from '@streetui/reactivity';
 import { ui } from '@streetui/core';
 import { BrowserDOMRenderer } from '@streetui/renderer-dom';
 import { createApp } from '@streetui/runtime';
 import { AEVUM_EXPLORER_URL } from '@streetpay/shared';
-
 import {
   currentView, walletState, policies, suppliers, paymentRequests,
   transactions, currentBusiness, connectWallet, switchToAevum, type AppView,
 } from './state/app.state.js';
 import { api } from './api/client.js';
 
-// ── Toast state ───────────────────────────────────────────────────────────────
-let _toast = '';
-let _toastClass = 'toast toast-success';
-let _loading = false;
+// ─── micro state ─────────────────────────────────────────────────────────────
+let _msg = ''; let _msgCls = 'toast t-ok'; let _busy = false;
 
-function showToast(msg: string, type: 'success' | 'error' | 'info' = 'success'): void {
-  _toast = msg; _toastClass = `toast toast-${type}`;
-  setTimeout(() => { _toast = ''; rerender(); }, 4000);
-  rerender();
+function toast(m: string, t: 'ok'|'err'|'info' = 'ok') {
+  _msg = m; _msgCls = `toast t-${t}`; rerender();
+  setTimeout(() => { _msg = ''; rerender(); }, 3500);
 }
-
-async function withLoading<T>(fn: () => Promise<T>): Promise<T | undefined> {
-  _loading = true; rerender();
+async function run<T>(fn: () => Promise<T>): Promise<T|undefined> {
+  _busy = true; rerender();
   try { return await fn(); }
-  catch (err) { showToast(String(err), 'error'); return undefined; }
-  finally { _loading = false; rerender(); }
+  catch (e) { toast(String(e),'err'); return undefined; }
+  finally { _busy = false; rerender(); }
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-function truncate(s: string, start = 6, end = 4): string {
-  if (!s || s.length <= start + end + 3) return s;
-  return `${s.slice(0, start)}...${s.slice(-end)}`;
+// ─── utils ────────────────────────────────────────────────────────────────────
+const cut = (s: string, a=6, b=4) => s?.length>a+b+3 ? `${s.slice(0,a)}…${s.slice(-b)}` : (s||'—');
+
+function bStatus(s: string) {
+  const u = s?.toUpperCase()??'';
+  const c = u==='CONFIRMED'||u==='ACTIVE' ? 'b-g'
+          : u==='SUBMITTED'||u==='PENDING' ? 'b-b'
+          : u==='PENDING_FUNDING'           ? 'b-a'
+          : (u==='FAILED'||u==='REVOKED'||u==='EXPIRED') ? 'b-r'
+          : 'b-m';
+  return ui.span({className:`b ${c}`}, s);
+}
+function bDec(d: string) {
+  return ui.span({className:`b ${d==='APPROVED'?'b-g':'b-r'}`}, d);
 }
 
-function statusBadge(status: string): ReturnType<typeof ui.span> {
-  const s = status?.toUpperCase() ?? '';
-  let cls = 'badge badge-gray';
-  if (s === 'CONFIRMED' || s === 'ACTIVE') cls = 'badge badge-green';
-  else if (s === 'SUBMITTED' || s === 'PENDING') cls = 'badge badge-blue';
-  else if (s === 'PENDING_FUNDING') cls = 'badge badge-amber';
-  else if (s === 'FAILED' || s === 'REVOKED' || s === 'EXPIRED') cls = 'badge badge-red';
-  return ui.span({ className: cls }, status);
-}
-
-function decisionBadge(decision: string): ReturnType<typeof ui.span> {
-  const cls = decision === 'APPROVED' ? 'badge badge-green' : 'badge badge-red';
-  return ui.span({ className: cls }, decision);
-}
-
-// ── Sidebar ───────────────────────────────────────────────────────────────────
-const NAV_ITEMS: Array<{ view: AppView; label: string; icon: string }> = [
-  { view: 'dashboard', label: 'Dashboard', icon: '▤' },
-  { view: 'wallet', label: 'Wallet', icon: '◈' },
-  { view: 'policies', label: 'Policies', icon: '◧' },
-  { view: 'suppliers', label: 'Suppliers', icon: '◭' },
-  { view: 'payments', label: 'Payments', icon: '↗' },
-  { view: 'transactions', label: 'History', icon: '◫' },
-  { view: 'activity', label: 'Agent', icon: '⚡' },
+// ─── sidebar ──────────────────────────────────────────────────────────────────
+const VIEWS: Array<{v:AppView; label:string; icon:string}> = [
+  {v:'dashboard',    label:'Overview',      icon:'▤'},
+  {v:'wallet',       label:'Wallet',        icon:'◈'},
+  {v:'policies',     label:'Policies',      icon:'◫'},
+  {v:'suppliers',    label:'Suppliers',     icon:'◭'},
+  {v:'payments',     label:'Payments',      icon:'↗'},
+  {v:'transactions', label:'Transactions',  icon:'◳'},
+  {v:'activity',     label:'Agent',         icon:'⚡'},
 ];
 
 function Sidebar() {
-  const view = currentView.value;
+  const cur = currentView.value;
   const biz = currentBusiness.value;
-
-  return ui.nav({ className: 'sidebar' },
-    ui.div({ className: 'sidebar-logo' },
-      ui.h1({}, 'StreetPay'),
-      ui.p({}, 'Agent Payments'),
+  const ws  = walletState.value;
+  return ui.div({className:'s'},
+    ui.div({className:'s-logo'},
+      ui.span({className:'s-mark'}, 'S'),
+      'StreetPay',
     ),
-    ui.div({ className: 'nav-section' },
-      ui.div({ className: 'nav-label' }, 'Navigation'),
-      ...NAV_ITEMS.map(item =>
+    ui.nav({className:'s-nav'},
+      ...VIEWS.map(({v,label,icon}) =>
         ui.button({
-          onClick: () => { currentView.set(item.view); void loadViewData(item.view); },
-          className: view === item.view ? 'nav-btn active' : 'nav-btn',
+          className: v===cur ? 's-item on' : 's-item',
+          onClick: () => { currentView.set(v); void loadView(v); },
         },
-          ui.span({ className: 'nav-icon' }, item.icon),
-          item.label,
+          ui.span({className:'s-icon'}, icon), label,
         )
       ),
     ),
-    ui.div({ className: 'nav-status' },
-      ui.div({ className: 'status-label' },
-        ui.span({ className: 'status-dot' }),
-        biz ? `${biz.name.slice(0, 20)}` : 'No business',
+    ui.div({className:'s-foot'},
+      ui.div({className:'s-foot-name'}, biz?.name ?? 'No business'),
+      ui.div({className:'s-chain'},
+        ui.span({className:'s-chain-dot'}),
+        ws.isCorrectNetwork ? 'Aevum · 44005' : 'Disconnected',
       ),
     ),
   );
 }
 
-// ── Dashboard ─────────────────────────────────────────────────────────────────
-function DashboardScreen() {
-  const confirmed = paymentRequests.value.filter(r => r.status === 'CONFIRMED');
-  const totalPaid = confirmed.reduce((s, r) => s + parseFloat(r.amount || '0'), 0).toFixed(2);
-  const activePolicies = policies.value.filter(p => p.status === 'ACTIVE').length;
-  const authSups = suppliers.value.filter(s => s.authorized).length;
-  const txList = transactions.value;
+// ─── Overview (Dashboard) ─────────────────────────────────────────────────────
+function Overview() {
+  const conf = paymentRequests.value.filter(r=>r.status==='CONFIRMED');
+  const paid = conf.reduce((s,r)=>s+parseFloat(r.amount||'0'), 0).toFixed(2);
+  const ap   = policies.value.filter(p=>p.status==='ACTIVE').length;
+  const as_  = suppliers.value.filter(s=>s.authorized).length;
+  const txs  = transactions.value;
 
   return ui.div({},
-    ui.div({ className: 'page-header' },
+    // Page header
+    ui.div({className:'ph'},
       ui.div({},
-        ui.h1({ className: 'page-title' }, 'Dashboard'),
-        ui.p({ className: 'page-subtitle' }, 'Business payment overview'),
+        ui.div({className:'ph-t'}, 'Overview'),
+        ui.div({className:'ph-s'}, 'Aevum Testnet · tUSD8'),
       ),
     ),
 
-    ui.div({ className: 'stats-grid' },
-      ui.div({ className: 'stat-card', style: '--accent: #22c55e' },
-        ui.div({ className: 'stat-label' }, 'Total Paid'),
-        ui.div({ className: 'stat-value' }, totalPaid),
-        ui.div({ className: 'stat-sub' }, 'tUSD8 confirmed'),
-      ),
-      ui.div({ className: 'stat-card', style: '--accent: #6366f1' },
-        ui.div({ className: 'stat-label' }, 'Active Policies'),
-        ui.div({ className: 'stat-value' }, String(activePolicies)),
-        ui.div({ className: 'stat-sub' }, `of ${policies.value.length} total`),
-      ),
-      ui.div({ className: 'stat-card', style: '--accent: #f59e0b' },
-        ui.div({ className: 'stat-label' }, 'Auth. Suppliers'),
-        ui.div({ className: 'stat-value' }, String(authSups)),
-        ui.div({ className: 'stat-sub' }, 'approved wallets'),
-      ),
-      ui.div({ className: 'stat-card', style: '--accent: #94a3b8' },
-        ui.div({ className: 'stat-label' }, 'Payment Requests'),
-        ui.div({ className: 'stat-value' }, String(paymentRequests.value.length)),
-        ui.div({ className: 'stat-sub' }, `${confirmed.length} confirmed`),
-      ),
+    // Metrics
+    ui.div({className:'strip'},
+      Cell('Paid out',    paid, 'tUSD8', `${conf.length} confirmed`),
+      Cell('Policies',    String(ap), '',     `${policies.value.length} total`),
+      Cell('Suppliers',   String(as_), '',    'authorized'),
+      Cell('Requests',    String(paymentRequests.value.length), '', `${conf.length} confirmed`),
     ),
 
-    ui.div({ className: 'card' },
-      ui.div({ className: 'card-title' }, 'Recent Transactions'),
-      txList.length === 0
-        ? ui.div({ className: 'empty-state' },
-            ui.div({ className: 'empty-icon' }, '◫'),
-            ui.p({ className: 'empty-text' }, 'No transactions yet. Create a payment policy to get started.'),
-          )
-        : ui.div({ className: 'table-wrap' },
-            ui.table({ className: 'data-table' },
-              ui.thead({},
-                ui.tr({},
-                  ui.th({}, 'Tx Hash'),
-                  ui.th({}, 'Status'),
-                  ui.th({}, 'Block'),
-                  ui.th({}, 'Explorer'),
-                )
-              ),
-              ui.tbody({},
-                ...txList.slice(0, 6).map(tx =>
+    // Recent txns
+    ui.div({className:'sec'},
+      ui.div({className:'sec-h'}, 'Recent transactions'),
+      ui.div({className:'box'},
+        txs.length===0
+          ? ui.div({className:'empty'}, 'No transactions yet. Fund a policy and submit a payment request.')
+          : ui.div({className:'ox'},
+              ui.table({className:'tbl'},
+                ui.thead({},
                   ui.tr({},
-                    ui.td({ className: 'mono' }, truncate(tx.txHash, 10, 8)),
-                    ui.td({}, statusBadge(tx.status)),
-                    ui.td({ className: 'mono text-muted' }, String(tx.blockNumber ?? '—')),
-                    ui.td({},
-                      ui.a({ href: `${AEVUM_EXPLORER_URL}/tx/${tx.txHash}`, target: '_blank', rel: 'noopener noreferrer', className: 'btn btn-xs btn-ghost' }, '↗ View'),
-                    ),
+                    ui.th({},'Tx hash'), ui.th({},'Status'), ui.th({},'Block'), ui.th({},''),
+                  )
+                ),
+                ui.tbody({},
+                  ...txs.slice(0,8).map(tx=>
+                    ui.tr({},
+                      ui.td({className:'tc-mono'}, cut(tx.txHash,10,8)),
+                      ui.td({}, bStatus(tx.status)),
+                      ui.td({className:'tc-mono'}, String(tx.blockNumber??'—')),
+                      ui.td({},
+                        ui.a({href:`${AEVUM_EXPLORER_URL}/tx/${tx.txHash}`,target:'_blank',rel:'noopener noreferrer',
+                          style:'font-size:11px;color:var(--dim);'}, '↗ explorer'),
+                      ),
+                    )
                   )
                 )
               )
-            )
-          ),
+            ),
+      ),
     ),
   );
 }
 
-// ── Wallet ────────────────────────────────────────────────────────────────────
-function WalletScreen() {
-  const ws = walletState.value;
+function Cell(k: string, v: string, u: string, s: string) {
+  return ui.div({className:'strip-cell'},
+    ui.div({className:'strip-k'}, k),
+    ui.div({className:'strip-v'},
+      v,
+      u ? ui.span({className:'strip-u'}, u) : ui.span({}),
+    ),
+    ui.div({className:'strip-s'}, s),
+  );
+}
+
+// ─── Wallet ───────────────────────────────────────────────────────────────────
+function WalletView() {
+  const ws  = walletState.value;
   const biz = currentBusiness.value;
+  let nameVal = '';
 
   return ui.div({},
-    ui.div({ className: 'page-header' },
+    ui.div({className:'ph'},
       ui.div({},
-        ui.h1({ className: 'page-title' }, 'Wallet'),
-        ui.p({ className: 'page-subtitle' }, 'Aevum Testnet · Chain 44005'),
+        ui.div({className:'ph-t'}, 'Wallet'),
+        ui.div({className:'ph-s'}, 'Chain 44005 · tUSD8'),
       ),
+      !ws.connected
+        ? ui.button({className:'btn btn-p', onClick:()=>void connectWallet()}, 'Connect wallet')
+        : ui.span({}),
     ),
 
-    ws.error
-      ? ui.div({ className: ws.error.includes('Wrong') ? 'alert alert-warn' : 'alert alert-error' },
-          ui.span({}, ws.error),
-          !ws.isCorrectNetwork && ws.connected
-            ? ui.button({ onClick: () => void switchToAevum(), className: 'btn btn-sm btn-ghost', style: 'margin-left:auto;flex-shrink:0;' }, 'Switch Network')
-            : ui.span({}),
+    ws.error && !ws.isCorrectNetwork
+      ? ui.div({className:'alert al-y'},
+          '⚠',
+          ui.span({}, 'Wrong network — switch to Aevum Testnet (chain 44005)'),
+          ui.button({className:'btn btn-sm btn-o', style:'margin-left:auto;', onClick:()=>void switchToAevum()}, 'Switch'),
         )
       : ui.span({}),
 
-    ui.div({ className: 'wallet-grid' },
-      ui.div({ className: 'card' },
-        ui.div({ className: 'card-title' }, 'Connection'),
-        ws.connected
-          ? ui.div({},
-              ui.div({ className: 'flex-row mb-16' },
-                ui.span({ className: ws.isCorrectNetwork ? 'status-dot' : 'status-dot', style: `background:${ws.isCorrectNetwork ? '#22c55e' : '#f59e0b'};box-shadow:0 0 6px ${ws.isCorrectNetwork ? '#22c55e' : '#f59e0b'};` }),
-                ui.span({ className: 'text-muted text-sm' }, ws.isCorrectNetwork ? 'Aevum Testnet (44005)' : `Wrong network — chain ${ws.chainId}`),
-              ),
-              ui.div({ className: 'wallet-address' }, ws.address),
-            )
-          : ui.div({},
-              ui.p({ className: 'text-muted text-sm mb-16' }, 'Connect an EVM-compatible wallet to manage payments.'),
-              ui.button({ onClick: () => void connectWallet(), className: 'btn btn-primary' }, '⬡ Connect Wallet'),
+    ws.connected
+      ? ui.div({className:'sec'},
+          ui.div({className:'sec-h'}, 'Connected'),
+          ui.div({className:'box'},
+            ui.div({style:'padding:14px 16px;display:flex;align-items:center;justify-content:space-between;'},
+              ui.div({style:'font-size:12px;font-weight:500;color:var(--soft);'}, ws.isCorrectNetwork ? 'Aevum Testnet' : `Chain ${ws.chainId}`),
+              ws.isCorrectNetwork
+                ? ui.span({className:'b b-g'}, 'Connected')
+                : ui.span({className:'b b-r'}, 'Wrong network'),
             ),
-      ),
-
-      ui.div({ className: 'card' },
-        ui.div({ className: 'card-title' }, 'Balances'),
-        ws.connected
-          ? ui.div({},
-              ui.div({ style: 'margin-bottom:20px;' },
-                ui.div({ className: 'text-muted text-sm mb-16', style: 'margin-bottom:4px;' }, 'tUSD8 Stablecoin'),
-                ui.div({ style: 'font-size:32px;font-weight:700;color:#22c55e;letter-spacing:-1px;line-height:1;' }, ws.tusd8Balance),
+            ui.div({className:'w-addr'}, ws.address),
+            ui.div({className:'w-bal'},
+              ui.div({className:'w-bal-cell'},
+                ui.div({className:'w-k'}, 'tUSD8'),
+                ui.div({className:'w-v'}, ws.tusd8Balance),
               ),
-              ui.div({},
-                ui.div({ className: 'text-muted text-sm', style: 'margin-bottom:4px;' }, 'tQDAY (gas)'),
-                ui.div({ style: 'font-size:20px;font-weight:600;color:#94a3b8;' }, ws.gasBalance),
-              ),
-            )
-          : ui.p({ className: 'text-muted text-sm' }, 'Connect wallet to view balances'),
-      ),
-    ),
-
-    ui.div({ className: 'card' },
-      ui.div({ className: 'card-title' }, 'Business Profile'),
-      biz
-        ? ui.div({},
-            ui.div({ style: 'display:flex;align-items:center;gap:12px;margin-bottom:12px;' },
-              ui.div({ style: 'width:40px;height:40px;border-radius:10px;background:rgba(99,102,241,0.15);display:flex;align-items:center;justify-content:center;font-size:18px;color:#818cf8;flex-shrink:0;' }, '◈'),
-              ui.div({},
-                ui.div({ style: 'font-size:15px;font-weight:600;color:#f1f5f9;' }, biz.name),
-                ui.div({ className: 'mono text-muted', style: 'margin-top:2px;' }, truncate(biz.id, 8, 8)),
+              ui.div({className:'w-bal-cell'},
+                ui.div({className:'w-k'}, 'tQDAY gas'),
+                ui.div({className:'w-v'}, ws.gasBalance),
               ),
             ),
-          )
-        : RegisterBusinessForm(),
-    ),
-  );
-}
-
-function RegisterBusinessForm() {
-  let nameVal = '';
-  return ui.div({},
-    ui.p({ className: 'text-muted text-sm', style: 'margin-bottom:16px;' }, 'Register your business to start managing agent payments.'),
-    ui.div({ className: 'form-group' },
-      ui.label({ className: 'form-label' }, 'Business Name'),
-      ui.input({ type: 'text', placeholder: 'e.g. Acme Trading Co', className: 'form-input', onInput: (e) => { nameVal = (e.target as HTMLInputElement).value; } }),
-    ),
-    ui.button({
-      onClick: async () => {
-        const ws = walletState.value;
-        if (!ws.connected) { showToast('Connect wallet first', 'info'); return; }
-        const biz = await withLoading(() => api.createBusiness({ walletAddress: ws.address, name: nameVal }));
-        if (biz) { currentBusiness.set(biz); showToast('Business registered!'); rerender(); }
-      },
-      className: 'btn btn-primary',
-    }, '✓ Register Business'),
-  );
-}
-
-// ── Policies ──────────────────────────────────────────────────────────────────
-function PoliciesScreen() {
-  return ui.div({},
-    ui.div({ className: 'page-header' },
-      ui.div({},
-        ui.h1({ className: 'page-title' }, 'Spending Policies'),
-        ui.p({ className: 'page-subtitle' }, 'On-chain agent authorization and spending limits'),
-      ),
-      ui.button({ onClick: showCreatePolicyModal, className: 'btn btn-primary' }, '+ New Policy'),
-    ),
-
-    policies.value.length === 0
-      ? ui.div({ className: 'card' },
-          ui.div({ className: 'empty-state' },
-            ui.div({ className: 'empty-icon' }, '◧'),
-            ui.p({ className: 'empty-text' }, 'No policies yet. Create a policy to authorize an agent to execute payments.'),
           ),
         )
-      : ui.div({ className: 'policy-grid' },
-          ...policies.value.map(p => PolicyCard(p))
+      : ui.div({className:'sec'},
+          ui.div({className:'box'}, ui.div({className:'empty'}, 'Connect an EVM wallet to manage payments.')),
         ),
-  );
-}
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function PolicyCard(policy: any) {
-  const funded = parseFloat(policy.fundedAmount ?? '0');
-  const budget = parseFloat(policy.totalBudget ?? '1');
-  const pct = Math.min(100, Math.round((funded / budget) * 100));
-
-  return ui.div({ className: 'policy-card' },
-    ui.div({ className: 'policy-header' },
-      ui.div({},
-        ui.div({ className: 'policy-name' }, policy.name ?? 'Unnamed Policy'),
-        ui.div({ className: 'policy-id' }, `On-chain ID: ${policy.contractPolicyId ?? '—'}`),
-      ),
-      statusBadge(policy.status),
-    ),
-
-    ui.div({ className: 'policy-stats' },
-      ui.div({},
-        ui.div({ className: 'policy-stat-label' }, 'Max / Tx'),
-        ui.div({ className: 'policy-stat-value' }, `${policy.maxPaymentAmount} tUSD8`),
-      ),
-      ui.div({},
-        ui.div({ className: 'policy-stat-label' }, 'Budget'),
-        ui.div({ className: 'policy-stat-value' }, `${policy.totalBudget} tUSD8`),
-      ),
-      ui.div({},
-        ui.div({ className: 'policy-stat-label' }, 'Funded'),
-        ui.div({ className: 'policy-stat-value', style: 'color:#22c55e;' }, `${policy.fundedAmount} tUSD8`),
-        ui.div({ className: 'progress-bar' },
-          ui.div({ className: 'progress-fill', style: `width:${pct}%;` }),
-        ),
-      ),
-      ui.div({},
-        ui.div({ className: 'policy-stat-label' }, 'Expires'),
-        ui.div({ className: 'policy-stat-value text-sm' }, new Date(policy.expiryAt).toLocaleDateString()),
-      ),
-    ),
-
-    ui.div({ className: 'policy-actions' },
-      policy.status === 'PENDING_FUNDING'
-        ? ui.button({
-            onClick: async () => {
-              const amount = prompt('Amount to fund (tUSD8):');
-              if (!amount) return;
-              const r = await withLoading(() => api.fundPolicy(policy.id, amount));
-              if (r) { showToast(`Funded with ${amount} tUSD8!`); await refreshPolicies(); rerender(); }
-            },
-            className: 'btn btn-primary btn-sm',
-          }, '⬡ Fund Policy')
-        : ui.span({}),
-
-      policy.status === 'ACTIVE'
-        ? ui.button({
-            onClick: async () => {
-              if (!confirm('Revoke policy? The agent will be blocked immediately from all further payments.')) return;
-              await withLoading(() => api.revokePolicy(policy.id));
-              showToast('Policy revoked', 'info'); await refreshPolicies(); rerender();
-            },
-            className: 'btn btn-danger btn-sm',
-          }, 'Revoke')
-        : ui.span({}),
-    ),
-  );
-}
-
-function showCreatePolicyModal() {
-  const biz = currentBusiness.value;
-  if (!biz) { showToast('Register a business first', 'info'); return; }
-  const agentAddr = prompt('Agent wallet address (0x...):');
-  if (!agentAddr) return;
-  const maxPmt = prompt('Max payment per transaction (tUSD8):', '10');
-  if (!maxPmt) return;
-  const budget = prompt('Total spending budget (tUSD8):', '50');
-  if (!budget) return;
-  const hours = parseInt(prompt('Expiry (hours):', '24') ?? '24', 10);
-  const name = prompt('Policy name:', 'Supplier Payments') ?? 'Supplier Payments';
-
-  void withLoading(() => api.createPolicy({
-    businessId: biz.id, agentAddress: agentAddr,
-    maxPaymentAmount: maxPmt, totalBudget: budget,
-    expiryHours: hours, name,
-  })).then(async (p) => {
-    if (p) {
-      const cpid = (p as Record<string, unknown>)['contractPolicyId'];
-      showToast(`Policy created on-chain (ID: ${cpid ?? '?'})`);
-      await refreshPolicies(); rerender();
-    }
-  });
-}
-
-// ── Suppliers ─────────────────────────────────────────────────────────────────
-function SuppliersScreen() {
-  return ui.div({},
-    ui.div({ className: 'page-header' },
-      ui.div({},
-        ui.h1({ className: 'page-title' }, 'Suppliers'),
-        ui.p({ className: 'page-subtitle' }, 'Authorized payment recipients'),
-      ),
-      ui.button({
-        onClick: () => {
-          const biz = currentBusiness.value;
-          if (!biz) { showToast('Register a business first', 'info'); return; }
-          const name = prompt('Supplier name:');
-          if (!name) return;
-          const wallet = prompt('Supplier wallet address (0x...):');
-          if (!wallet) return;
-          void withLoading(() => api.createSupplier({ businessId: biz.id, name, walletAddress: wallet }))
-            .then(async (s) => { if (s) { showToast(`Supplier "${s.name}" added`); await refreshSuppliers(); rerender(); } });
-        },
-        className: 'btn btn-primary',
-      }, '+ Add Supplier'),
-    ),
-
-    ui.div({ className: 'card' },
-      suppliers.value.length === 0
-        ? ui.div({ className: 'empty-state' },
-            ui.div({ className: 'empty-icon' }, '◭'),
-            ui.p({ className: 'empty-text' }, 'No suppliers yet. Add supplier wallets that the agent is authorized to pay.'),
-          )
-        : ui.div({ className: 'table-wrap' },
-            ui.table({ className: 'data-table' },
-              ui.thead({},
-                ui.tr({},
-                  ui.th({}, 'Name'),
-                  ui.th({}, 'Wallet'),
-                  ui.th({}, 'Status'),
-                  ui.th({}, 'Added'),
-                  ui.th({}, ''),
-                )
+    ui.div({className:'sec'},
+      ui.div({className:'sec-h'}, 'Business'),
+      ui.div({className:'box'},
+        biz
+          ? ui.div({style:'padding:14px 16px;'},
+              ui.div({style:'font-size:13px;font-weight:600;color:var(--text);'}, biz.name),
+              ui.div({className:'tc-mono', style:'margin-top:4px;'}, biz.id),
+            )
+          : ui.div({style:'padding:16px;'},
+              ui.div({className:'f-group'},
+                ui.label({className:'f-label'}, 'Business name'),
+                ui.input({type:'text', placeholder:'Acme Corp', className:'f-input',
+                  onInput:(e)=>{nameVal=(e.target as HTMLInputElement).value;}}),
               ),
-              ui.tbody({},
-                ...suppliers.value.map(s =>
-                  ui.tr({},
-                    ui.td({ style: 'font-weight:600;color:#f1f5f9;' }, s.name),
-                    ui.td({ className: 'mono' }, truncate(s.walletAddress, 10, 8)),
-                    ui.td({}, s.authorized
-                      ? ui.span({ className: 'badge badge-green' }, 'Authorized')
-                      : ui.span({ className: 'badge badge-gray' }, 'Deauthorized')
-                    ),
-                    ui.td({ className: 'text-muted text-sm' }, new Date(s.createdAt).toLocaleDateString()),
-                    ui.td({},
-                      ui.button({
-                        onClick: async () => {
-                          if (!confirm('Remove supplier authorization?')) return;
-                          await withLoading(() => api.deleteSupplier(s.id));
-                          showToast('Supplier removed', 'info'); await refreshSuppliers(); rerender();
+              ui.button({
+                className:'btn btn-p',
+                onClick:async()=>{
+                  const w=walletState.value;
+                  if(!w.connected){toast('Connect wallet first','info');return;}
+                  const b=await run(()=>api.createBusiness({walletAddress:w.address,name:nameVal}));
+                  if(b){currentBusiness.set(b);toast('Business registered');}
+                },
+              }, 'Register'),
+            ),
+      ),
+    ),
+  );
+}
+
+// ─── Policies ─────────────────────────────────────────────────────────────────
+function PoliciesView() {
+  return ui.div({},
+    ui.div({className:'ph'},
+      ui.div({},
+        ui.div({className:'ph-t'}, 'Policies'),
+        ui.div({className:'ph-s'}, 'On-chain agent spending limits'),
+      ),
+      ui.button({className:'btn btn-p', onClick:newPolicy}, '+ New'),
+    ),
+
+    ui.div({className:'box'},
+      policies.value.length===0
+        ? ui.div({className:'empty'}, 'No policies. Create one to authorize an agent to execute payments within defined limits.')
+        : ui.div({},
+            ...policies.value.map(p=>{
+              const funded=parseFloat((p as unknown as Record<string,string>)['fundedAmount']||'0');
+              const budget=parseFloat(p.totalBudget||'1');
+              const pct=Math.min(100,Math.round(funded/budget*100));
+              const cpid=String((p as unknown as Record<string,string>)['contractPolicyId']??'—');
+              return ui.div({className:'pc'},
+                ui.div({className:'pc-top'},
+                  ui.div({},
+                    ui.div({className:'pc-name'}, p.name??'Unnamed'),
+                    ui.div({className:'pc-cid'}, `contract id: ${cpid}`),
+                  ),
+                  bStatus(p.status),
+                ),
+                ui.div({className:'pc-meta'},
+                  ui.div({},
+                    ui.div({className:'pc-k'}, 'Max / tx'),
+                    ui.div({className:'pc-v'}, `${p.maxPaymentAmount} tUSD8`),
+                  ),
+                  ui.div({},
+                    ui.div({className:'pc-k'}, 'Budget'),
+                    ui.div({className:'pc-v'}, `${p.totalBudget} tUSD8`),
+                  ),
+                  ui.div({},
+                    ui.div({className:'pc-k'}, 'Funded'),
+                    ui.div({className:'pc-v', style:`color:${funded>0?'var(--green)':'var(--soft)'}`}, `${(p as unknown as Record<string,string>)['fundedAmount']??'0'} tUSD8`),
+                    ui.div({className:'prog'}, ui.div({className:'prog-f', style:`width:${pct}%`})),
+                  ),
+                  ui.div({},
+                    ui.div({className:'pc-k'}, 'Expires'),
+                    ui.div({className:'pc-v', style:'font-size:12px;'}, new Date(p.expiryAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})),
+                  ),
+                ),
+                ui.div({className:'pc-foot'},
+                  p.status==='PENDING_FUNDING'
+                    ? ui.button({className:'btn btn-sm btn-p',
+                        onClick:async()=>{
+                          const a=prompt('Amount (tUSD8):'); if(!a)return;
+                          const r=await run(()=>api.fundPolicy(p.id,a));
+                          if(r){toast(`Funded ${a} tUSD8`);await rPolicies();rerender();}
                         },
-                        className: 'btn btn-sm btn-ghost',
-                      }, 'Remove'),
-                    ),
-                  )
-                )
+                      }, 'Fund')
+                    : ui.span({}),
+                  p.status==='ACTIVE'
+                    ? ui.button({className:'btn btn-sm btn-d',
+                        onClick:async()=>{
+                          if(!confirm('Revoke? The agent will be blocked immediately.'))return;
+                          await run(()=>api.revokePolicy(p.id));
+                          toast('Revoked','info');await rPolicies();rerender();
+                        },
+                      }, 'Revoke')
+                    : ui.span({}),
+                ),
+              );
+            })
+          ),
+    ),
+  );
+}
+
+function newPolicy() {
+  const biz=currentBusiness.value;
+  if(!biz){toast('Register a business first','info');return;}
+  const ag=prompt('Agent wallet address:'); if(!ag)return;
+  const mx=prompt('Max per payment (tUSD8):','10'); if(!mx)return;
+  const bg_=prompt('Total budget (tUSD8):','50'); if(!bg_)return;
+  const hr=parseInt(prompt('Expiry hours:','24')??'24',10);
+  const nm=prompt('Policy name:','Supplier Payments')??'Supplier Payments';
+  void run(()=>api.createPolicy({businessId:biz.id,agentAddress:ag,maxPaymentAmount:mx,totalBudget:bg_,expiryHours:hr,name:nm}))
+    .then(async p=>{if(p){toast('Policy created');await rPolicies();rerender();}});
+}
+
+// ─── Suppliers ────────────────────────────────────────────────────────────────
+function SuppliersView() {
+  return ui.div({},
+    ui.div({className:'ph'},
+      ui.div({},
+        ui.div({className:'ph-t'}, 'Suppliers'),
+        ui.div({className:'ph-s'}, 'Authorized payment recipients'),
+      ),
+      ui.button({className:'btn btn-p',
+        onClick:()=>{
+          const biz=currentBusiness.value;
+          if(!biz){toast('Register business first','info');return;}
+          const nm=prompt('Name:'); if(!nm)return;
+          const wa=prompt('Wallet address (0x...):'); if(!wa)return;
+          void run(()=>api.createSupplier({businessId:biz.id,name:nm,walletAddress:wa}))
+            .then(async s=>{if(s){toast(`"${s.name}" added`);await rSuppliers();rerender();}});
+        },
+      }, '+ Add'),
+    ),
+
+    ui.div({className:'box'},
+      suppliers.value.length===0
+        ? ui.div({className:'empty'}, 'No suppliers. Add wallet addresses that the agent is authorized to pay.')
+        : ui.div({},
+            ...suppliers.value.map(s=>
+              ui.div({className:'row'},
+                ui.div({},
+                  ui.div({className:'row-main'}, s.name),
+                  ui.div({className:'row-sub tc-mono'}, cut(s.walletAddress,10,8)),
+                ),
+                ui.div({style:'display:flex;align-items:center;gap:8px;'},
+                  s.authorized ? ui.span({className:'b b-g'},'authorized') : ui.span({className:'b b-m'},'removed'),
+                  ui.button({className:'btn btn-xs btn-gh',
+                    onClick:async()=>{
+                      if(!confirm('Remove?'))return;
+                      await run(()=>api.deleteSupplier(s.id));
+                      toast('Removed','info');await rSuppliers();rerender();
+                    },
+                  }, 'Remove'),
+                ),
               )
             )
           ),
@@ -449,88 +362,71 @@ function SuppliersScreen() {
   );
 }
 
-// ── Payments ──────────────────────────────────────────────────────────────────
-function PaymentsScreen() {
-  const activePols = policies.value.filter(p => p.status === 'ACTIVE');
-  const authSups = suppliers.value.filter(s => s.authorized);
-  const reqs = paymentRequests.value;
-
+// ─── Payments ─────────────────────────────────────────────────────────────────
+function PaymentsView() {
+  const ap=policies.value.filter(p=>p.status==='ACTIVE');
+  const as_=suppliers.value.filter(s=>s.authorized);
+  const reqs=paymentRequests.value;
   return ui.div({},
-    ui.div({ className: 'page-header' },
+    ui.div({className:'ph'},
       ui.div({},
-        ui.h1({ className: 'page-title' }, 'Payment Requests'),
-        ui.p({ className: 'page-subtitle' }, 'Create requests — the agent evaluates and executes'),
+        ui.div({className:'ph-t'}, 'Payments'),
+        ui.div({className:'ph-s'}, 'Create requests · agent evaluates & executes'),
       ),
-      ui.button({
-        onClick: () => {
-          const biz = currentBusiness.value;
-          if (!biz) { showToast('Register a business first', 'info'); return; }
-          if (!activePols.length) { showToast('No active funded policies', 'info'); return; }
-          if (!authSups.length) { showToast('No authorized suppliers', 'info'); return; }
-
-          const polOptions = activePols.map(p => `${p.name} (${p.id.slice(0, 8)})`).join('\n');
-          const polId = prompt(`Select policy ID:\n${polOptions}`, activePols[0]?.id ?? '');
-          if (!polId) return;
-          const supOptions = authSups.map(s => `${s.name} (${s.id.slice(0, 8)})`).join('\n');
-          const supId = prompt(`Select supplier ID:\n${supOptions}`, authSups[0]?.id ?? '');
-          if (!supId) return;
-          const amount = prompt('Amount (tUSD8):', '5');
-          if (!amount) return;
-          const ref = prompt('Payment reference:', `INV-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`);
-          if (!ref) return;
-
-          void withLoading(() => api.createPaymentRequest({
-            businessId: biz.id, policyId: polId.trim(), supplierId: supId.trim(), amount, reference: ref,
-          })).then(async (r) => { if (r) { showToast('Payment request created — agent will evaluate'); await refreshPayments(); rerender(); } });
+      ui.button({className:'btn btn-p',
+        onClick:()=>{
+          const biz=currentBusiness.value;
+          if(!biz){toast('Register business','info');return;}
+          if(!ap.length){toast('Need an active funded policy','info');return;}
+          if(!as_.length){toast('Need at least one supplier','info');return;}
+          const pi=prompt(`Policy:\n${ap.map(p=>`${p.name}  →  ${p.id}`).join('\n')}`,ap[0]?.id??'');
+          if(!pi)return;
+          const si=prompt(`Supplier:\n${as_.map(s=>`${s.name}  →  ${s.id}`).join('\n')}`,as_[0]?.id??'');
+          if(!si)return;
+          const am=prompt('Amount (tUSD8):','5'); if(!am)return;
+          const ref=prompt('Reference:',`INV-${new Date().toISOString().slice(0,10).replace(/-/g,'')}-001`);
+          if(!ref)return;
+          void run(()=>api.createPaymentRequest({businessId:biz.id,policyId:pi.trim(),supplierId:si.trim(),amount:am,reference:ref}))
+            .then(async r=>{if(r){toast('Request created');await rPayments();rerender();}});
         },
-        className: 'btn btn-primary',
-      }, '+ New Request'),
+      }, '+ New request'),
     ),
 
-    ui.div({ className: 'card' },
-      reqs.length === 0
-        ? ui.div({ className: 'empty-state' },
-            ui.div({ className: 'empty-icon' }, '↗'),
-            ui.p({ className: 'empty-text' }, 'No payment requests yet. Create one and the agent will evaluate and execute it.'),
-          )
-        : ui.div({ className: 'table-wrap' },
-            ui.table({ className: 'data-table' },
+    ui.div({className:'box'},
+      reqs.length===0
+        ? ui.div({className:'empty'}, 'No requests. Create one — the agent will pick it up and evaluate it against the spending policy.')
+        : ui.div({className:'ox'},
+            ui.table({className:'tbl'},
               ui.thead({},
                 ui.tr({},
-                  ui.th({}, 'Reference'),
-                  ui.th({}, 'Amount'),
-                  ui.th({}, 'Supplier'),
-                  ui.th({}, 'Decision'),
-                  ui.th({}, 'Status'),
-                  ui.th({}, 'Action'),
+                  ui.th({},'Reference'), ui.th({},'Amount'), ui.th({},'Supplier'),
+                  ui.th({},'Decision'), ui.th({},'Status'), ui.th({},''),
                 )
               ),
               ui.tbody({},
-                ...reqs.map(req =>
+                ...reqs.map(r=>
                   ui.tr({},
-                    ui.td({ className: 'mono' }, req.reference),
-                    ui.td({ style: 'font-weight:600;color:#f1f5f9;' }, `${req.amount} tUSD8`),
-                    ui.td({ className: 'text-muted text-sm' }, (req as unknown as Record<string,string>)['supplierName'] ?? truncate(req.supplierId, 6, 4)),
+                    ui.td({className:'tc-mono'}, r.reference),
+                    ui.td({style:'font-weight:600;color:var(--text);font-size:13px;'}, `${r.amount} tUSD8`),
+                    ui.td({style:'font-size:11px;color:var(--dim);'}, (r as unknown as Record<string,string>)['supplierName']??cut(r.supplierId)),
+                    ui.td({}, r.agentDecision ? bDec(r.agentDecision) : ui.span({style:'color:var(--dim);font-size:11px;'},'—')),
+                    ui.td({}, bStatus(r.status)),
                     ui.td({},
-                      req.agentDecision ? decisionBadge(req.agentDecision) : ui.span({ className: 'text-muted text-sm' }, '—'),
-                    ),
-                    ui.td({}, statusBadge(req.status)),
-                    ui.td({},
-                      req.status === 'PENDING'
-                        ? ui.button({
-                            onClick: async () => {
-                              const r = await withLoading(() => api.executePayment(req.id)) as Record<string,string> | undefined;
-                              if (r) {
-                                if (r['agentDecision'] === 'APPROVED') showToast(`Payment submitted! tx: ${truncate(r['txHash'] ?? '', 10, 8)}`);
-                                else showToast(`Rejected: ${(r['rejectionReason'] ?? '').replace(/_/g, ' ')}`, 'error');
-                                await refreshPayments(); rerender();
+                      r.status==='PENDING'
+                        ? ui.button({className:'btn btn-xs btn-p',
+                            onClick:async()=>{
+                              const res=await run(()=>api.executePayment(r.id)) as Record<string,string>|undefined;
+                              if(res){
+                                res['agentDecision']==='APPROVED'
+                                  ? toast(`Submitted · ${cut(res['txHash']??'',10,8)}`)
+                                  : toast(`Rejected: ${(res['rejectionReason']??'').replace(/_/g,' ')}`,'err');
+                                await rPayments();rerender();
                               }
                             },
-                            className: 'btn btn-sm btn-primary',
                           }, 'Execute')
-                        : req.rejectionReason
-                          ? ui.span({ style: 'color:#f87171;font-size:11px;' }, req.rejectionReason.replace(/_/g, ' '))
-                          : ui.span({ className: 'text-muted text-sm' }, '—'),
+                        : r.rejectionReason
+                          ? ui.span({style:'font-size:10px;color:var(--red);'}, r.rejectionReason.replace(/_/g,' '))
+                          : ui.span({style:'color:var(--dim);font-size:11px;'},'—'),
                     ),
                   )
                 )
@@ -541,42 +437,36 @@ function PaymentsScreen() {
   );
 }
 
-// ── Transactions ──────────────────────────────────────────────────────────────
-function TransactionsScreen() {
+// ─── Transactions ─────────────────────────────────────────────────────────────
+function TxView() {
+  const txs=transactions.value;
   return ui.div({},
-    ui.div({ className: 'page-header' },
+    ui.div({className:'ph'},
       ui.div({},
-        ui.h1({ className: 'page-title' }, 'Transaction History'),
-        ui.p({ className: 'page-subtitle' }, 'On-chain confirmed payments'),
+        ui.div({className:'ph-t'}, 'Transactions'),
+        ui.div({className:'ph-s'}, 'On-chain confirmed payments'),
       ),
     ),
-
-    ui.div({ className: 'card' },
-      transactions.value.length === 0
-        ? ui.div({ className: 'empty-state' },
-            ui.div({ className: 'empty-icon' }, '◫'),
-            ui.p({ className: 'empty-text' }, 'No transactions yet.'),
-          )
-        : ui.div({ className: 'table-wrap' },
-            ui.table({ className: 'data-table' },
+    ui.div({className:'box'},
+      txs.length===0
+        ? ui.div({className:'empty'}, 'No transactions yet.')
+        : ui.div({className:'ox'},
+            ui.table({className:'tbl'},
               ui.thead({},
                 ui.tr({},
-                  ui.th({}, 'Tx Hash'),
-                  ui.th({}, 'Status'),
-                  ui.th({}, 'Block'),
-                  ui.th({}, 'Confirmed'),
-                  ui.th({}, 'On-chain Proof'),
+                  ui.th({},'Tx hash'), ui.th({},'Status'), ui.th({},'Block'), ui.th({},'Confirmed'), ui.th({},''),
                 )
               ),
               ui.tbody({},
-                ...transactions.value.map(tx =>
+                ...txs.map(tx=>
                   ui.tr({},
-                    ui.td({ className: 'mono' }, truncate(tx.txHash, 12, 8)),
-                    ui.td({}, statusBadge(tx.status)),
-                    ui.td({ className: 'mono text-muted' }, String(tx.blockNumber ?? '—')),
-                    ui.td({ className: 'text-muted text-sm' }, tx.confirmedAt ? new Date(tx.confirmedAt).toLocaleString() : '—'),
+                    ui.td({className:'tc-mono'}, cut(tx.txHash,10,8)),
+                    ui.td({}, bStatus(tx.status)),
+                    ui.td({className:'tc-mono'}, String(tx.blockNumber??'—')),
+                    ui.td({style:'font-size:11px;color:var(--dim);'}, tx.confirmedAt ? new Date(tx.confirmedAt).toLocaleString() : '—'),
                     ui.td({},
-                      ui.a({ href: `${AEVUM_EXPLORER_URL}/tx/${tx.txHash}`, target: '_blank', rel: 'noopener noreferrer', className: 'btn btn-xs btn-ghost' }, '↗ Explorer'),
+                      ui.a({href:`${AEVUM_EXPLORER_URL}/tx/${tx.txHash}`,target:'_blank',rel:'noopener noreferrer',
+                        style:'font-size:11px;color:var(--dim);'}, '↗ explorer'),
                     ),
                   )
                 )
@@ -587,140 +477,106 @@ function TransactionsScreen() {
   );
 }
 
-// ── Agent Activity ────────────────────────────────────────────────────────────
-function ActivityScreen() {
-  const all = paymentRequests.value;
-  const approved = all.filter(r => r.agentDecision === 'APPROVED').length;
-  const rejected = all.filter(r => r.agentDecision === 'REJECTED').length;
-  const pending = all.filter(r => !r.agentDecision).length;
+// ─── Agent ────────────────────────────────────────────────────────────────────
+function AgentView() {
+  const all=paymentRequests.value;
+  const ap=all.filter(r=>r.agentDecision==='APPROVED').length;
+  const rj=all.filter(r=>r.agentDecision==='REJECTED').length;
+  const pe=all.filter(r=>!r.agentDecision).length;
 
   return ui.div({},
-    ui.div({ className: 'page-header' },
+    ui.div({className:'ph'},
       ui.div({},
-        ui.h1({ className: 'page-title' }, 'Agent Activity'),
-        ui.p({ className: 'page-subtitle' }, 'Autonomous payment evaluation log'),
+        ui.div({className:'ph-t'}, 'Agent'),
+        ui.div({className:'ph-s'}, 'Autonomous evaluation log · policy enforcement'),
       ),
     ),
 
-    ui.div({ className: 'stats-grid' },
-      ui.div({ className: 'stat-card', style: '--accent: #22c55e' },
-        ui.div({ className: 'stat-label' }, 'Approved'),
-        ui.div({ className: 'stat-value' }, String(approved)),
-      ),
-      ui.div({ className: 'stat-card', style: '--accent: #ef4444' },
-        ui.div({ className: 'stat-label' }, 'Rejected'),
-        ui.div({ className: 'stat-value' }, String(rejected)),
-      ),
-      ui.div({ className: 'stat-card', style: '--accent: #f59e0b' },
-        ui.div({ className: 'stat-label' }, 'Pending'),
-        ui.div({ className: 'stat-value' }, String(pending)),
-      ),
-      ui.div({ className: 'stat-card', style: '--accent: #94a3b8' },
-        ui.div({ className: 'stat-label' }, 'Total'),
-        ui.div({ className: 'stat-value' }, String(all.length)),
-      ),
+    ui.div({className:'strip', style:'margin-bottom:20px;'},
+      Cell('Approved', String(ap),'','payments executed'),
+      Cell('Rejected', String(rj),'','policy blocks'),
+      Cell('Pending',  String(pe),'','awaiting agent'),
+      Cell('Total',    String(all.length),'','requests'),
     ),
 
-    ui.div({ className: 'card' },
-      ui.div({ className: 'card-title' }, 'Evaluation Log'),
-      all.length === 0
-        ? ui.div({ className: 'empty-state' },
-            ui.div({ className: 'empty-icon' }, '⚡'),
-            ui.p({ className: 'empty-text' }, 'No requests yet. The agent will appear here once payments are created.'),
-          )
-        : ui.div({},
-            ...all.slice(0, 25).map(req =>
-              ui.div({ className: 'activity-item' },
-                ui.div({ style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;' },
-                  ui.div({ style: 'display:flex;align-items:center;gap:10px;' },
-                    ui.span({ className: 'activity-ref' }, req.reference),
-                    ui.span({ style: 'font-size:12px;font-weight:600;color:#f1f5f9;' }, `${req.amount} tUSD8`),
+    all.length===0
+      ? ui.div({className:'box'}, ui.div({className:'empty'}, 'No requests yet. Create a payment request and the agent will evaluate it here.'))
+      : ui.div({className:'box'},
+          ...all.slice(0,25).map(r=>{
+            const col = r.agentDecision==='APPROVED' ? 'var(--green)' : r.agentDecision==='REJECTED' ? 'var(--red)' : 'var(--amber)';
+            return ui.div({className:'act-row'},
+              ui.span({className:'act-dot', style:`background:${col};`}),
+              ui.div({style:'flex:1;min-width:0;'},
+                ui.div({style:'display:flex;align-items:center;justify-content:space-between;gap:8px;'},
+                  ui.div({style:'display:flex;align-items:center;gap:10px;'},
+                    ui.span({className:'act-ref'}, r.reference),
+                    ui.span({style:'font-size:12px;font-weight:600;color:var(--text);'}, `${r.amount} tUSD8`),
                   ),
-                  req.agentDecision ? decisionBadge(req.agentDecision) : ui.span({ className: 'badge badge-amber' }, 'PENDING'),
+                  ui.div({style:'display:flex;align-items:center;gap:5px;flex-shrink:0;'},
+                    r.agentDecision ? bDec(r.agentDecision) : ui.span({className:'b b-a'},'PENDING'),
+                    bStatus(r.status),
+                  ),
                 ),
-                ui.div({ className: 'activity-meta' },
-                  `Supplier: ${(req as unknown as Record<string,string>)['supplierName'] ?? truncate(req.supplierId, 6, 4)}`,
-                  req.rejectionReason ? ` • ✗ ${req.rejectionReason.replace(/_/g, ' ')}` : '',
-                  req.agentDecision === 'APPROVED' ? ' • ✓ Executed on-chain' : '',
+                ui.div({className:'act-meta'},
+                  `Supplier: ${(r as unknown as Record<string,string>)['supplierName']??cut(r.supplierId)}`,
+                  r.rejectionReason ? `  ·  ✗ ${r.rejectionReason.replace(/_/g,' ')}` : '',
+                  r.agentDecision==='APPROVED' ? '  ·  ✓ executed on-chain' : '',
                 ),
-              )
-            )
-          ),
+              ),
+            );
+          })
+        ),
+  );
+}
+
+// ─── App root ─────────────────────────────────────────────────────────────────
+const SCREENS: Record<AppView,()=>ReturnType<typeof ui.div>> = {
+  dashboard:Overview, wallet:WalletView, policies:PoliciesView,
+  suppliers:SuppliersView, payments:PaymentsView,
+  transactions:TxView, activity:AgentView,
+};
+
+function App() {
+  const S = SCREENS[currentView.value] ?? Overview;
+  return ui.div({style:'display:flex;min-height:100vh;'},
+    Sidebar(),
+    _msg  ? ui.div({className:_msgCls}, _msg) : ui.span({}),
+    _busy ? ui.div({className:'tbar'}) : ui.span({}),
+    ui.div({className:'m'},
+      ui.div({className:'m-inner'}, S()),
     ),
   );
 }
 
-// ── Root App ──────────────────────────────────────────────────────────────────
-function App() {
-  const screens: Record<AppView, () => ReturnType<typeof ui.div>> = {
-    dashboard: DashboardScreen, wallet: WalletScreen, policies: PoliciesScreen,
-    suppliers: SuppliersScreen, payments: PaymentsScreen,
-    transactions: TransactionsScreen, activity: ActivityScreen,
-  };
-  const Screen = screens[currentView.value] ?? DashboardScreen;
-
-  return ui.div({ style: 'display:flex;min-height:100vh;' },
-    Sidebar(),
-
-    // Toast
-    _toast ? ui.div({ className: _toastClass }, '◉ ', _toast) : ui.span({}),
-
-    // Loading bar
-    _loading ? ui.div({ className: 'loading-bar' }) : ui.span({}),
-
-    ui.main({ className: 'main' }, Screen()),
-  );
-}
-
-// ── Re-render engine ──────────────────────────────────────────────────────────
+// ─── renderer ─────────────────────────────────────────────────────────────────
 const renderer = new BrowserDOMRenderer();
-let mountedApp: ReturnType<typeof createApp> | null = null;
-
-function rerender(): void {
-  const container = document.getElementById('app');
-  if (!container) return;
-  if (mountedApp) {
-    try { mountedApp.unmount(); } catch { /* ignore */ }
-    mountedApp = null;
-  }
-  container.innerHTML = '';
-  mountedApp = createApp(App, renderer);
-  mountedApp.mount(container);
+let _app: ReturnType<typeof createApp>|null = null;
+function rerender() {
+  const c=document.getElementById('app'); if(!c)return;
+  if(_app){try{_app.unmount();}catch{} _app=null;}
+  c.innerHTML='';
+  _app=createApp(App,renderer); _app.mount(c);
 }
-
-effect(() => {
+effect(()=>{
   currentView.value; walletState.value; policies.value; suppliers.value;
   paymentRequests.value; transactions.value; currentBusiness.value;
   rerender();
 });
 
-// ── Data refresh helpers ──────────────────────────────────────────────────────
-async function refreshPolicies() {
-  const biz = currentBusiness.value; if (!biz) return;
-  const { policies: p } = await api.getPolicies(biz.id); policies.set(p);
-}
-async function refreshSuppliers() {
-  const biz = currentBusiness.value; if (!biz) return;
-  const { suppliers: s } = await api.getSuppliers(biz.id); suppliers.set(s);
-}
-async function refreshPayments() {
-  const biz = currentBusiness.value; if (!biz) return;
-  const { requests } = await api.getPayments(biz.id); paymentRequests.set(requests);
-}
-async function refreshTransactions() {
-  const biz = currentBusiness.value; if (!biz) return;
-  const { transactions: t } = await api.getTransactions(biz.id); transactions.set(t);
-}
+// ─── data helpers ─────────────────────────────────────────────────────────────
+const rPolicies=async()=>{const b=currentBusiness.value;if(!b)return;policies.set((await api.getPolicies(b.id)).policies);};
+const rSuppliers=async()=>{const b=currentBusiness.value;if(!b)return;suppliers.set((await api.getSuppliers(b.id)).suppliers);};
+const rPayments=async()=>{const b=currentBusiness.value;if(!b)return;paymentRequests.set((await api.getPayments(b.id)).requests);};
+const rTransactions=async()=>{const b=currentBusiness.value;if(!b)return;transactions.set((await api.getTransactions(b.id)).transactions);};
 
-export async function loadViewData(view: AppView) {
-  const biz = currentBusiness.value; if (!biz) return;
-  if (view === 'dashboard') { await refreshTransactions(); await refreshPayments(); }
-  else if (view === 'policies') await refreshPolicies();
-  else if (view === 'suppliers') await refreshSuppliers();
-  else if (view === 'payments') { await refreshPolicies(); await refreshSuppliers(); await refreshPayments(); }
-  else if (view === 'transactions') await refreshTransactions();
-  else if (view === 'activity') await refreshPayments();
+export async function loadView(v: AppView) {
+  const b=currentBusiness.value; if(!b)return;
+  if(v==='dashboard'){await rTransactions();await rPayments();}
+  else if(v==='policies') await rPolicies();
+  else if(v==='suppliers') await rSuppliers();
+  else if(v==='payments'){await rPolicies();await rSuppliers();await rPayments();}
+  else if(v==='transactions') await rTransactions();
+  else if(v==='activity') await rPayments();
   rerender();
 }
-
-setInterval(() => { void loadViewData(currentView.value); }, 10_000);
+setInterval(()=>void loadView(currentView.value), 10_000);
