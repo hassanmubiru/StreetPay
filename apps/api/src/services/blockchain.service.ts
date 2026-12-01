@@ -5,7 +5,6 @@ import {
   Tusd8Token,
   PaymentVaultClient,
   TransactionMonitor,
-  loadAgentWallet,
   explorerTxUrl,
 } from '@streetpay/blockchain';
 import { PaymentStatus } from '@streetpay/shared';
