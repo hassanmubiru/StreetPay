@@ -50,7 +50,7 @@ export class PolicyService {
     private readonly audit: AuditService,
   ) {}
 
-  async create(input: CreatePolicyInput): Promise<Policy> {
+  async create(input: CreatePolicyInput): Promise<PolicyResponse> {
     const expiry = new Date(Date.now() + input.expiryHours * 60 * 60 * 1000);
     const tusd8 = this.blockchain.tusd8;
 
@@ -169,10 +169,10 @@ export class PolicyService {
       metadata: { amount: input.amount, txHash, funded: newFunded },
     });
 
-    return { txHash, explorerUrl, policy: updated };
+    return { txHash, explorerUrl, policy: serializePolicy(updated) };
   }
 
-  async revoke(id: string): Promise<Policy> {
+  async revoke(id: string): Promise<PolicyResponse> {
     const policy = await this.findById(id);
     if (policy.status === PolicyStatus.REVOKED) {
       throw new UnprocessableException('Policy is already revoked');
