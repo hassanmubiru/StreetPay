@@ -17,6 +17,11 @@ export interface TokenMetadata {
   decimals: number;
 }
 
+/** Resolve the tUSD8 token address — env override wins (local mock / redeployments). */
+export function resolveTusd8Address(): string {
+  return process.env['TUSD8_ADDRESS'] ?? TUSD8_ADDRESS;
+}
+
 /**
  * tUSD8 stablecoin wrapper on Aevum Testnet.
  * Handles conversion between human-readable amounts and raw bigint units.
@@ -26,8 +31,8 @@ export class Tusd8Token {
   readonly address: string;
 
   constructor(providerOrSigner: ethers.Provider | ethers.Signer) {
-    this.address = TUSD8_ADDRESS;
-    this.contract = new ethers.Contract(TUSD8_ADDRESS, ERC20_ABI, providerOrSigner);
+    this.address = resolveTusd8Address();
+    this.contract = new ethers.Contract(this.address, ERC20_ABI, providerOrSigner);
   }
 
   async balanceOf(address: string): Promise<bigint> {
