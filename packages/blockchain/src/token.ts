@@ -19,7 +19,8 @@ export interface TokenMetadata {
 
 /** Resolve the tUSD8 token address — env override wins (local mock / redeployments). */
 export function resolveTusd8Address(): string {
-  return process.env['TUSD8_ADDRESS'] ?? TUSD8_ADDRESS;
+  const env = process.env['TUSD8_ADDRESS'];
+  return env && env.length > 0 ? env : TUSD8_ADDRESS;
 }
 
 /**
