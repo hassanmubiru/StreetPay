@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # StreetPay Agent — Self-contained security test suite
 # Creates its own business, policy and supplier fresh each run.
-set -euo pipefail
+set -uo pipefail
 
 API="http://localhost:3000"
 pass=0; fail=0
