@@ -150,7 +150,7 @@ async function bootstrap(): Promise<void> {
     port,
     host,
     uploadsDir: process.env['UPLOADS_DIR'] ?? './uploads',
-    requestTimeoutMs: 30_000,
+    requestTimeoutMs: 60_000,
     maxBodyBytes: 2_097_152, // 2MB
   });
 
