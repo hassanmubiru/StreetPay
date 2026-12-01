@@ -99,16 +99,20 @@ export class PolicyService {
     }
 
     const amountRaw = tusd8.parseAmount(input.amount);
-
-    // 1. Approve the vault to spend the owner's tUSD8 (if allowance insufficient)
+    console.time('[fund] allowance-read');
     const vaultAddress = ownerVault.address;
     const allowance = await tusd8.allowance(ownerSigner.address, vaultAddress);
+    console.timeEnd('[fund] allowance-read');
     if (allowance < amountRaw) {
+      console.time('[fund] approve-tx');
       await tusd8.approve(ownerSigner, vaultAddress, amountRaw);
+      console.timeEnd('[fund] approve-tx');
     }
 
     // 2. Fund the policy (owner signs; vault pulls approved tUSD8)
+    console.time('[fund] fundPolicy-tx');
     const receipt = await ownerVault.fundPolicy(policy.contractPolicyId, amountRaw);
+    console.timeEnd('[fund] fundPolicy-tx');
     const txHash = receipt.hash;
     const explorerUrl = explorerTxUrl(txHash);
 
