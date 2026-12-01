@@ -100,9 +100,30 @@ export class BlockchainService {
 
 // Module-level provider cache (single IPv4 provider per process)
 let _provider: ethers.AbstractProvider | null = null;
+let _ownerWallet: ethers.Wallet | null = null;
+let _agentWallet: ethers.Wallet | null = null;
+
 function getCachedProvider(): ethers.AbstractProvider {
   if (!_provider) {
     _provider = createAevumProvider(process.env['AEVUM_RPC_URL']);
   }
   return _provider;
+}
+
+function getCachedOwnerWallet(): ethers.Wallet | null {
+  const key = process.env['OWNER_PRIVATE_KEY'];
+  if (!key) return null;
+  if (!_ownerWallet) {
+    _ownerWallet = loadAgentWallet(key, getCachedProvider());
+  }
+  return _ownerWallet;
+}
+
+function getCachedAgentWallet(): ethers.Wallet | null {
+  const key = process.env['AGENT_PRIVATE_KEY'];
+  if (!key) return null;
+  if (!_agentWallet) {
+    _agentWallet = loadAgentWallet(key, getCachedProvider());
+  }
+  return _agentWallet;
 }
