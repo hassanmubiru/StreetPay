@@ -81,7 +81,6 @@ export class PolicyService {
         const totalBudgetRaw = tusd8.parseAmount(input.totalBudget);
         const expiryTimestamp = Math.floor(expiry.getTime() / 1000);
         console.timeEnd('[policy] parse-amounts');
-
         console.time('[policy] createPolicy-onchain');
         const result = await ownerVault.createPolicy({
           agent: input.agentAddress,
@@ -91,7 +90,6 @@ export class PolicyService {
           expiryTimestamp,
         });
         console.timeEnd('[policy] createPolicy-onchain');
-
         // Update DB with contract policy ID
         await this.repo.updateContractPolicyId(policy.id, result.policyId);
         policy.contractPolicyId = result.policyId;
@@ -138,20 +136,15 @@ export class PolicyService {
     }
 
     const amountRaw = tusd8.parseAmount(input.amount);
-    console.time('[fund] allowance-read');
+
     const vaultAddress = ownerVault.address;
     const allowance = await tusd8.allowance(ownerSigner.address, vaultAddress);
-    console.timeEnd('[fund] allowance-read');
     if (allowance < amountRaw) {
-      console.time('[fund] approve-tx');
       await tusd8.approve(ownerSigner, vaultAddress, amountRaw);
-      console.timeEnd('[fund] approve-tx');
     }
 
-    // 2. Fund the policy (owner signs; vault pulls approved tUSD8)
-    console.time('[fund] fundPolicy-tx');
+    // Fund the policy (owner signs; vault pulls approved tUSD8)
     const receipt = await ownerVault.fundPolicy(policy.contractPolicyId, amountRaw);
-    console.timeEnd('[fund] fundPolicy-tx');
     const txHash = receipt.hash;
     const explorerUrl = explorerTxUrl(txHash);
 
