@@ -121,7 +121,7 @@ export class PolicyService {
 
   async fund(id: string, input: FundPolicyInput): Promise<{ txHash: string; explorerUrl: string; policy: PolicyResponse }> {
     const policy = await this.findById(id);
-    if (!policy.contractPolicyId) {
+    if (policy.contractPolicyId == null) {
       throw new UnprocessableException('Policy has no on-chain ID — cannot fund');
     }
     if (policy.status === PolicyStatus.REVOKED || policy.status === PolicyStatus.EXPIRED) {
@@ -189,7 +189,7 @@ export class PolicyService {
 
   async addSupplierToPolicy(policyId: string, supplierWalletAddress: string): Promise<{ txHash: string }> {
     const policy = await this.findById(policyId);
-    if (!policy.contractPolicyId) {
+    if (policy.contractPolicyId == null) {
       throw new UnprocessableException('Policy not deployed on-chain');
     }
 
