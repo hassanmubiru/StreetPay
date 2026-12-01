@@ -123,19 +123,11 @@ async function bootstrap(): Promise<void> {
 
   const contractAddress = process.env['VAULT_CONTRACT_ADDRESS'];
   if (contractAddress) {
-    // If agent key is provided, create a signer-based vault client
-    const agentKey = process.env['AGENT_PRIVATE_KEY'];
-    if (agentKey) {
-      const agentWallet = loadAgentWallet(agentKey, provider);
-      const vaultClient = new PaymentVaultClient(contractAddress, agentWallet);
-      container.register(PaymentVaultClient, vaultClient);
-      console.log('[streetpay] PaymentVaultClient registered with agent signer');
-    } else {
-      // Read-only vault client
-      const vaultClient = new PaymentVaultClient(contractAddress, provider);
-      container.register(PaymentVaultClient, vaultClient);
-      console.warn('[streetpay] AGENT_PRIVATE_KEY not set — vault client is read-only');
-    }
+    // Read-only vault client (contract reads). Signer-backed clients
+    // (owner/agent) are constructed on demand by BlockchainService from env keys.
+    const vaultClient = new PaymentVaultClient(contractAddress, provider);
+    container.register(PaymentVaultClient, vaultClient);
+    console.log(`[streetpay] PaymentVaultClient registered (read-only): ${contractAddress}`);
   } else {
     console.warn('[streetpay] VAULT_CONTRACT_ADDRESS not set — contract calls will fail');
   }
