@@ -1,0 +1,20 @@
+{
+  "name": "@streetpay/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@streetpay/shared": "workspace:*",
+    "ethers": "^6.13.4"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5",
+    "vite": "^5.4.0",
+    "@types/node": "^20"
+  }
+}
