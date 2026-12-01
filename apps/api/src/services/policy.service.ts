@@ -118,10 +118,10 @@ export class PolicyService {
       metadata: { agentAddress: policy.agentWalletAddress, budget: policy.totalBudget },
     });
 
-    return policy;
+    return serializePolicy(policy);
   }
 
-  async fund(id: string, input: FundPolicyInput): Promise<{ txHash: string; explorerUrl: string; policy: Policy }> {
+  async fund(id: string, input: FundPolicyInput): Promise<{ txHash: string; explorerUrl: string; policy: PolicyResponse }> {
     const policy = await this.findById(id);
     if (!policy.contractPolicyId) {
       throw new UnprocessableException('Policy has no on-chain ID — cannot fund');
