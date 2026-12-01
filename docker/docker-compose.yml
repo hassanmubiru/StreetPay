@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: streetpay
+      POSTGRES_PASSWORD: streetpay
+      POSTGRES_DB: streetpay
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../apps/api/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U streetpay"]
+      interval: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://streetpay:streetpay@postgres:5432/streetpay
+      CORS_ORIGINS: "http://localhost:5173,http://localhost:80"
+      AEVUM_RPC_URL: ${AEVUM_RPC_URL:-https://rpc-test.qday.info}
+      VAULT_CONTRACT_ADDRESS: ${VAULT_CONTRACT_ADDRESS:-}
+      OWNER_PRIVATE_KEY: ${OWNER_PRIVATE_KEY:-}
+      AGENT_PRIVATE_KEY: ${AGENT_PRIVATE_KEY:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      SESSION_KEY: ${SESSION_KEY:-}
+    volumes:
+      - api_uploads:/app/uploads
+
+  agent:
+    build:
+      context: ..
+      dockerfile: apps/agent/Dockerfile
+    depends_on:
+      - api
+    environment:
+      API_URL: http://api:3000
+      BUSINESS_ID: ${BUSINESS_ID:-}
+      AGENT_POLL_INTERVAL_MS: ${AGENT_POLL_INTERVAL_MS:-5000}
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  api_uploads:
