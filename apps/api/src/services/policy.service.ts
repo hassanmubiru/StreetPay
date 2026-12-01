@@ -36,15 +36,15 @@ export class PolicyService {
     // Persist to DB first (before on-chain call)
     await this.repo.create(policy);
 
-    // Deploy on-chain
-    const vault = this.blockchain.vault;
-    if (vault) {
+    // Deploy on-chain — signed by the BUSINESS OWNER
+    const ownerVault = this.blockchain.ownerVault;
+    if (ownerVault) {
       try {
         const maxPaymentRaw = tusd8.parseAmount(input.maxPaymentAmount);
         const totalBudgetRaw = tusd8.parseAmount(input.totalBudget);
         const expiryTimestamp = Math.floor(expiry.getTime() / 1000);
 
-        const result = await vault.createPolicy({
+        const result = await ownerVault.createPolicy({
           agent: input.agentAddress,
           token: tusd8.address,
           maxPayment: maxPaymentRaw,

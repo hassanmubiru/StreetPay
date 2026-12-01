@@ -63,6 +63,10 @@ export class BlockchainService {
     return new PaymentVaultClient(addr, wallet);
   }
 
+  get monitor(): TransactionMonitor {
+    return container.resolve(TransactionMonitor);
+  }
+
   async getOnChainPolicy(contractPolicyId: bigint): Promise<OnChainPolicy | null> {
     const vault = this.vault;
     if (!vault) return null;
